@@ -40,6 +40,11 @@ button:focus-visible {
   min-height: 100vh;
   min-height: 100dvh;
   overflow: hidden;
+  transition: grid-template-columns 180ms ease;
+}
+
+.app-shell.is-recorder-collapsed {
+  grid-template-columns: minmax(0, 1fr) 56px;
 }
 
 .preview-column {
@@ -80,6 +85,147 @@ button:focus-visible {
   flex-direction: column;
   align-items: center;
   text-align: center;
+}
+
+.tester-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tester-field label {
+  color: #455168;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tester-field label span {
+  color: #bf4545;
+}
+
+.tester-field input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dce2ea;
+  border-radius: 9px;
+  color: #242d3d;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.tester-field input::placeholder {
+  color: #9aa5b5;
+}
+
+.tester-field input:focus-visible {
+  outline: 3px solid #8ab3ef;
+  outline-offset: 2px;
+}
+
+.tester-field input:disabled {
+  color: #79869a;
+  background: #f3f5f8;
+}
+
+.field-error {
+  margin: 0;
+  color: #b03b3b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.instructions-section {
+  min-width: 0;
+}
+
+.instructions-header {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 6px;
+}
+
+.instructions-header h2 {
+  margin: 0;
+  color: #455168;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.instructions-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 6px;
+  color: #68778e;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.instructions-toggle:hover {
+  background: #f3f6fa;
+}
+
+.instructions-toggle svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  transition: transform 160ms ease;
+}
+
+.instructions-section.is-collapsed .instructions-toggle svg {
+  transform: rotate(-90deg);
+}
+
+.task-list {
+  display: grid;
+  max-height: 190px;
+  gap: 9px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 4px 4px 24px;
+  color: #526078;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.task-list li {
+  padding-left: 1px;
+}
+
+.task-item {
+  display: grid;
+  grid-template-columns: 15px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.task-item input {
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: #3263a5;
+}
+
+.task-item input:checked + span {
+  color: #8a97aa;
+  text-decoration: line-through;
+}
+
+.task-list[hidden] {
+  display: none;
 }
 
 .preview-placeholder[hidden] {
@@ -213,7 +359,8 @@ button:focus-visible {
 .recorder-content {
   display: grid;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 12px;
   padding: 0 20px 20px;
 }
 
@@ -245,6 +392,13 @@ button:focus-visible {
   margin-top: 7px;
   color: #8a97aa;
   font-size: 12px;
+  line-height: 1.4;
+}
+
+.sync-status {
+  margin: 5px 0 0;
+  color: #738198;
+  font-size: 11px;
   line-height: 1.4;
 }
 
@@ -297,7 +451,7 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.input-mode {
+.microphone-mode {
   align-self: flex-start;
   color: #8b97a9;
   font-size: 10px;
@@ -373,9 +527,19 @@ button:focus-visible {
   transform: translateY(1px);
 }
 
-.record-button:disabled {
-  cursor: wait;
-  opacity: 0.75;
+.record-button:disabled,
+.record-button.is-name-required {
+  cursor: default;
+  background: #aeb8c7;
+}
+
+.record-button:disabled:hover,
+.record-button.is-name-required:hover {
+  background: #aeb8c7;
+}
+
+.record-button.is-name-required:active {
+  transform: none;
 }
 
 .record-indicator {
@@ -399,8 +563,37 @@ button:focus-visible {
   display: block;
 }
 
+.download-local-button {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid #d5deea;
+  border-radius: 10px;
+  color: #3263a5;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.download-local-button:hover {
+  background: #f3f6fa;
+}
+
+.download-local-button[hidden] {
+  display: none;
+}
+
 .recorder.is-collapsed {
-  grid-template-rows: auto minmax(0, 1fr);
+  align-self: start;
+  width: 56px;
+  height: 64px;
+  grid-template-rows: auto;
+  border-left: 0;
+  background: transparent;
 }
 
 .recorder.is-collapsed .recorder-header {
@@ -472,7 +665,7 @@ button:focus-visible {
   }
 
   .recorder {
-    min-height: 360px;
+    min-height: 520px;
     border-top: 1px solid #e0e4eb;
     border-left: 0;
   }
@@ -484,6 +677,10 @@ button:focus-visible {
 
   .recorder-content {
     padding: 0 16px 16px;
+  }
+
+  .task-list {
+    max-height: 150px;
   }
 
   .recording-controls {
@@ -505,6 +702,8 @@ button:focus-visible {
 
   .recorder.is-collapsed {
     min-height: 56px;
+    align-self: flex-end;
+    height: 56px;
   }
 
   .recorder.is-collapsed .recorder-header {

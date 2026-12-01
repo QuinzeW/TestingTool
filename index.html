@@ -9,7 +9,7 @@
     />
     <title>TestingTool — Enregistrement</title>
     <link rel="stylesheet" href="styles.css" />
-    <script src="app.js" defer></script>
+    <script src="app.js" type="module"></script>
   </head>
   <body>
     <main class="app-shell">
@@ -59,6 +59,9 @@
               <p class="timer-status" id="timer-status" aria-live="polite">
                 Prêt à enregistrer
               </p>
+              <p class="sync-status" id="sync-status" aria-live="polite">
+                En attente de l’enregistrement
+              </p>
             </div>
 
             <div class="microphone-card">
@@ -75,23 +78,69 @@
                   ><span></span><span></span>
                 </div>
               </div>
-              <span class="input-mode">1,2×</span>
+              <span class="microphone-mode">Auto léger</span>
             </div>
             <p class="capture-hint" id="capture-hint">
               Dans la boîte de dialogue, sélectionnez l’onglet de test ou votre écran.
             </p>
           </div>
 
+          <section class="instructions-section" id="instructions-section">
+            <header class="instructions-header">
+              <h2>Consignes</h2>
+              <button
+                class="instructions-toggle"
+                id="instructions-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="task-list"
+              >
+                <span id="instructions-toggle-label">Masquer</span>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="m3 6 5 5 5-5" />
+                </svg>
+              </button>
+            </header>
+            <ol class="task-list" id="task-list" aria-label="Liste des consignes">
+              <li>Chargement des consignes…</li>
+            </ol>
+          </section>
+
           <div class="recorder-footer">
             <p class="error-message" id="error-message" role="alert" hidden></p>
+            <div class="tester-field">
+              <label for="tester-name">Nom du testeur <span aria-hidden="true">*</span></label>
+              <input
+                id="tester-name"
+                name="testerName"
+                type="text"
+                autocomplete="name"
+                maxlength="100"
+                placeholder="Ex. Camille Martin"
+                required
+                aria-describedby="tester-name-error"
+              />
+              <p class="field-error" id="tester-name-error" role="alert" hidden>
+                Vous devez indiquer votre nom pour démarrer l'enregistrement
+              </p>
+            </div>
             <button
               class="record-button"
               id="record-button"
               type="button"
               aria-pressed="false"
+              disabled
             >
               <span class="record-indicator" aria-hidden="true"></span>
               <span id="record-button-label">Démarrer l’enregistrement</span>
+            </button>
+            <button
+              class="download-local-button"
+              id="download-local-button"
+              type="button"
+              hidden
+            >
+              Télécharger la capture locale
             </button>
           </div>
         </div>

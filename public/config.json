@@ -1,3 +1,9 @@
 {
-  "targetUrl": "https://france-donnees.com/"
+  "targetUrl": "https://france-donnees.com/",
+  "workerUrl": "https://testingtool.maxime-lefeuvre.workers.dev/",
+  "tasks": [
+    "Expliquez avec vos mots ce que propose la plateforme.",
+    "Repérez le parcours qui correspond à votre profil.",
+    "Trouvez comment devenir contributeur·ice ou proposer un projet."
+  ]
 }
