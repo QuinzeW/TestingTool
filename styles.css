@@ -1,0 +1,524 @@
+:root {
+  color-scheme: light;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  color: #242d3d;
+  background: #f5f7fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+}
+
+button:focus-visible {
+  outline: 3px solid #8ab3ef;
+  outline-offset: 3px;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.preview-column {
+  min-width: 0;
+  padding: 16px;
+}
+
+.preview {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #d9e0e9;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 22% 19%, rgb(255 255 255 / 62%), transparent 47%),
+    radial-gradient(ellipse at 75% 76%, rgb(216 226 240 / 42%), transparent 39%),
+    #e9edf4;
+}
+
+.preview iframe {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+.preview-placeholder {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.preview-placeholder[hidden] {
+  display: none;
+}
+
+.capture-hint {
+  margin: -18px 0 0;
+  color: #8a97aa;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.preview-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 82%);
+  border-radius: 15px;
+  background: rgb(255 255 255 / 58%);
+}
+
+.preview-mark span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7798c9;
+}
+
+.preview-title,
+.preview-caption,
+.timer-status {
+  margin: 0;
+}
+
+.preview-title {
+  color: #4a5b76;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.preview-caption {
+  margin-top: 2px;
+  color: #8190a6;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.recorder {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-left: 1px solid #e0e4eb;
+  background: #fcfcfd;
+  transition: width 180ms ease;
+}
+
+.recorder-header {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 12px;
+}
+
+.recorder-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.recorder-heading h1 {
+  overflow: hidden;
+  margin: 0;
+  color: #3e4a5e;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #aeb8c6;
+}
+
+.recorder.is-recording .status-dot {
+  background: #e35757;
+  box-shadow: 0 0 0 4px rgb(227 87 87 / 12%);
+}
+
+.collapse-button {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 0 9px;
+  border: 1px solid #d9e0e9;
+  border-radius: 9px;
+  color: #68778e;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.collapse-button:hover {
+  background: #f6f8fb;
+}
+
+.collapse-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  transition: transform 180ms ease;
+}
+
+.recorder-content {
+  display: grid;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 0 20px 20px;
+}
+
+.recording-controls {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 30px;
+}
+
+.timer-block {
+  text-align: center;
+}
+
+.timer {
+  display: block;
+  color: #202a3a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 42px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -2px;
+  line-height: 1.12;
+}
+
+.timer-status {
+  margin-top: 7px;
+  color: #8a97aa;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.microphone-card {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #dce2ea;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.microphone-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 13px;
+  color: #4e79bc;
+  background: #edf3fc;
+}
+
+.microphone-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.microphone-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.microphone-status {
+  overflow: hidden;
+  color: #455168;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.input-mode {
+  align-self: flex-start;
+  color: #8b97a9;
+  font-size: 10px;
+}
+
+.level-meter {
+  display: flex;
+  height: 10px;
+  align-items: center;
+  gap: 3px;
+}
+
+.level-meter span {
+  width: 3px;
+  height: 3px;
+  border-radius: 3px;
+  background: #80a4dd;
+  transition: height 80ms ease;
+}
+
+.level-meter span:nth-child(2),
+.level-meter span:nth-child(6) {
+  height: 6px;
+}
+
+.level-meter span:nth-child(3),
+.level-meter span:nth-child(5) {
+  height: 9px;
+}
+
+.level-meter span:nth-child(4) {
+  height: 7px;
+}
+
+.recorder-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.error-message {
+  margin: 0;
+  color: #b03b3b;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.record-button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: #3263a5;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  transition:
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.record-button:hover {
+  background: #28578f;
+}
+
+.record-button:active {
+  transform: translateY(1px);
+}
+
+.record-button:disabled {
+  cursor: wait;
+  opacity: 0.75;
+}
+
+.record-indicator {
+  display: none;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.record-button.is-recording {
+  background: #c94848;
+}
+
+.record-button.is-recording:hover {
+  background: #b83d3d;
+}
+
+.record-button.is-recording .record-indicator {
+  display: block;
+}
+
+.recorder.is-collapsed {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.recorder.is-collapsed .recorder-header {
+  justify-content: center;
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+.recorder.is-collapsed .recorder-heading,
+.recorder.is-collapsed .recorder-content {
+  display: none;
+}
+
+.recorder.is-collapsed .collapse-button {
+  width: 36px;
+  justify-content: center;
+  padding: 0;
+}
+
+.recorder.is-collapsed .collapse-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.recorder.is-collapsed .collapse-button svg {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .preview-column {
+    padding: 12px;
+  }
+
+  .recorder-header {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .recorder-content {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .preview-column {
+    min-height: 56vh;
+    min-height: 56dvh;
+    padding: 12px 12px 0;
+  }
+
+  .preview {
+    min-height: 300px;
+    border-radius: 16px;
+  }
+
+  .recorder {
+    min-height: 360px;
+    border-top: 1px solid #e0e4eb;
+    border-left: 0;
+  }
+
+  .recorder-header {
+    min-height: 56px;
+    padding: 12px 16px;
+  }
+
+  .recorder-content {
+    padding: 0 16px 16px;
+  }
+
+  .recording-controls {
+    gap: 20px;
+    padding: 14px 0;
+  }
+
+  .capture-hint {
+    margin-top: -10px;
+  }
+
+  .timer {
+    font-size: 38px;
+  }
+
+  .microphone-card {
+    min-height: 60px;
+  }
+
+  .recorder.is-collapsed {
+    min-height: 56px;
+  }
+
+  .recorder.is-collapsed .recorder-header {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

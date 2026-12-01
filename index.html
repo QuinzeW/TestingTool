@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Testez une page web et enregistrez votre écran avec le microphone."
+    />
+    <title>TestingTool — Enregistrement</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="preview-column" aria-label="Aperçu du site à tester">
+        <div class="preview">
+          <iframe
+            id="target-frame"
+            title="Site à tester"
+            referrerpolicy="strict-origin-when-cross-origin"
+          ></iframe>
+          <div class="preview-placeholder" id="preview-placeholder" aria-live="polite">
+            <div class="preview-mark" aria-hidden="true">
+              <span></span>
+            </div>
+            <p class="preview-title">Site en test ici</p>
+            <p class="preview-caption">Zone d’affichage du prototype</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="recorder" aria-label="Panneau d’enregistrement">
+        <header class="recorder-header">
+          <div class="recorder-heading">
+            <span class="status-dot" aria-hidden="true"></span>
+            <h1>Enregistrement</h1>
+          </div>
+          <button
+            class="collapse-button"
+            id="collapse-button"
+            type="button"
+            aria-expanded="true"
+            aria-controls="recorder-content"
+          >
+            <span class="collapse-label">Replier</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="recorder-content" id="recorder-content">
+          <div class="recording-controls">
+            <div class="timer-block">
+              <output class="timer" id="timer" aria-label="Durée de l’enregistrement"
+                >00:00</output
+              >
+              <p class="timer-status" id="timer-status" aria-live="polite">
+                Prêt à enregistrer
+              </p>
+            </div>
+
+            <div class="microphone-card">
+              <div class="microphone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="9" y="3" width="6" height="12" rx="3" />
+                  <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4m-3 0h6" />
+                </svg>
+              </div>
+              <div class="microphone-info">
+                <span class="microphone-status" id="microphone-status">Micro prêt</span>
+                <div class="level-meter" id="level-meter" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span
+                  ><span></span><span></span>
+                </div>
+              </div>
+              <span class="input-mode">1,2×</span>
+            </div>
+            <p class="capture-hint" id="capture-hint">
+              Dans la boîte de dialogue, sélectionnez l’onglet de test ou votre écran.
+            </p>
+          </div>
+
+          <div class="recorder-footer">
+            <p class="error-message" id="error-message" role="alert" hidden></p>
+            <button
+              class="record-button"
+              id="record-button"
+              type="button"
+              aria-pressed="false"
+            >
+              <span class="record-indicator" aria-hidden="true"></span>
+              <span id="record-button-label">Démarrer l’enregistrement</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
