@@ -20,6 +20,14 @@
             title="Site à tester"
             referrerpolicy="strict-origin-when-cross-origin"
           ></iframe>
+          <div class="preview-actions">
+            <button class="preview-action-button" id="open-site-button" type="button" disabled>
+              Ouvrir le site dans un nouvel onglet
+            </button>
+            <button class="preview-action-button" id="open-widget-button" type="button">
+              Mode fenêtre flottante
+            </button>
+          </div>
           <div class="preview-placeholder" id="preview-placeholder" aria-live="polite">
             <div class="preview-mark" aria-hidden="true">
               <span></span>
@@ -27,6 +35,10 @@
             <p class="preview-title">Site en test ici</p>
             <p class="preview-caption">Zone d’affichage du prototype</p>
           </div>
+          <p class="preview-help">
+            Certains sites bloquent l’affichage dans cette fenêtre. Ouvrez le site dans un nouvel
+            onglet et gardez le partage d’écran ou de fenêtre actif.
+          </p>
         </div>
       </section>
 
@@ -36,6 +48,14 @@
             <span class="status-dot" aria-hidden="true"></span>
             <h1>Enregistrement</h1>
           </div>
+          <button
+            class="preview-action-button widget-open-site"
+            id="widget-open-site-button"
+            type="button"
+            disabled
+          >
+            Ouvrir le site
+          </button>
           <button
             class="collapse-button"
             id="collapse-button"
@@ -88,10 +108,26 @@
           <section class="instructions-section" id="instructions-section">
             <header class="instructions-header">
               <h2>Consignes</h2>
+              <button
+                class="instructions-toggle"
+                id="instructions-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="instructions-content"
+                hidden
+              >
+                <span id="instructions-toggle-label">Replier</span>
+              </button>
             </header>
-            <ul class="task-list" id="task-list" aria-label="Liste des consignes">
-              <li>Chargement des consignes…</li>
-            </ul>
+            <div id="instructions-content">
+              <ul class="task-list" id="task-list" aria-label="Liste des consignes">
+                <li>Chargement des consignes…</li>
+              </ul>
+              <p class="share-hint">
+                Si vous passez d’un onglet ou d’une fenêtre à l’autre, partagez l’écran entier ou
+                la fenêtre contenant le site et le widget.
+              </p>
+            </div>
           </section>
 
           <div class="recorder-footer">

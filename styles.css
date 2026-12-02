@@ -78,6 +78,55 @@ button:focus-visible {
   background: #fff;
 }
 
+.preview-actions {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.preview-action-button {
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid #d5deea;
+  border-radius: 9px;
+  color: #3263a5;
+  background: rgb(255 255 255 / 94%);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.preview-action-button:hover:not(:disabled) {
+  background: #f3f6fa;
+}
+
+.preview-action-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.preview-help {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  margin: 0 auto;
+  padding: 7px 10px;
+  border: 1px solid rgb(217 224 233 / 78%);
+  border-radius: 9px;
+  color: #68778e;
+  background: rgb(255 255 255 / 88%);
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
 .preview-placeholder {
   position: relative;
   z-index: 1;
@@ -156,6 +205,21 @@ button:focus-visible {
   font-weight: 650;
 }
 
+.instructions-toggle {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid #d9e0e9;
+  border-radius: 7px;
+  color: #68778e;
+  background: #fff;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.instructions-toggle[hidden] {
+  display: none;
+}
+
 .task-list {
   display: grid;
   max-height: 190px;
@@ -167,6 +231,13 @@ button:focus-visible {
   font-size: 11px;
   line-height: 1.45;
   list-style: none;
+}
+
+.share-hint {
+  margin: 8px 0 0;
+  color: #8793a4;
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 .task-list li {
@@ -304,6 +375,10 @@ button:focus-visible {
   background: #fff;
   cursor: pointer;
   font-size: 12px;
+}
+
+.widget-open-site {
+  display: none;
 }
 
 .collapse-button:hover {
@@ -589,6 +664,63 @@ button:focus-visible {
 
 .recorder.is-collapsed .collapse-button svg {
   transform: rotate(180deg);
+}
+
+.app-shell.is-widget {
+  display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: auto;
+  background: #fcfcfd;
+}
+
+.app-shell.is-widget .preview-column,
+.app-shell.is-widget .collapse-button {
+  display: none;
+}
+
+.app-shell.is-widget .recorder {
+  min-height: 100vh;
+  min-height: 100dvh;
+  border: 0;
+}
+
+.app-shell.is-widget .recorder-header {
+  min-height: 54px;
+  padding: 10px 16px;
+}
+
+.app-shell.is-widget .widget-open-site {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell.is-widget .recorder-content {
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+
+.app-shell.is-widget .recording-controls {
+  min-height: auto;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.app-shell.is-widget .microphone-card,
+.app-shell.is-widget .capture-hint {
+  display: none;
+}
+
+.app-shell.is-widget .timer {
+  font-size: 38px;
+}
+
+.app-shell.is-widget .task-list {
+  max-height: 300px;
 }
 
 @media (max-width: 760px) {

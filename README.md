@@ -30,9 +30,13 @@ Une copie est aussi envoyée en multipart/form-data au Worker configuré dans
 `public/config.json`. En cas d’échec de l’envoi, l’erreur est affichée et le
 téléchargement local reste disponible.
 
-Le site cible doit autoriser son intégration dans une iframe. Certains sites,
-dont DuckDuckGo, la bloquent via leur politique de sécurité ; dans ce cas,
-remplacez `targetUrl` par l’adresse d’un site qui autorise l’intégration.
+Certains sites bloquent leur intégration dans une iframe. Le bouton « Ouvrir le
+site dans un nouvel onglet » permet alors d’accéder au site cible sans quitter
+l’enregistreur. Le bouton « Mode fenêtre flottante » ouvre une petite fenêtre
+contenant le nom du testeur, les consignes repliables et les commandes
+d’enregistrement. Si vous naviguez entre plusieurs onglets ou fenêtres, partagez
+l’écran entier ou une fenêtre qui contient le site et le widget, et gardez le
+partage actif pendant le test.
 
 ## Administration
 

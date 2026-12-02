@@ -7,9 +7,17 @@ import {
 
 const recorder = document.querySelector(".recorder");
 const appShell = document.querySelector(".app-shell");
+const isWidgetMode = new URLSearchParams(window.location.search).get("view") === "widget";
+if (isWidgetMode) {
+  appShell.classList.add("is-widget");
+  document.title = "TestingTool — Widget";
+}
 const recordButton = document.querySelector("#record-button");
 const recordButtonLabel = document.querySelector("#record-button-label");
 const collapseButton = document.querySelector("#collapse-button");
+const openSiteButton = document.querySelector("#open-site-button");
+const widgetOpenSiteButton = document.querySelector("#widget-open-site-button");
+const openWidgetButton = document.querySelector("#open-widget-button");
 const timerOutput = document.querySelector("#timer");
 const timerStatus = document.querySelector("#timer-status");
 const syncStatus = document.querySelector("#sync-status");
@@ -23,6 +31,9 @@ const meterBars = [...document.querySelectorAll("#level-meter span")];
 const testerNameInput = document.querySelector("#tester-name");
 const testerNameError = document.querySelector("#tester-name-error");
 const taskList = document.querySelector("#task-list");
+const instructionsToggle = document.querySelector("#instructions-toggle");
+const instructionsToggleLabel = document.querySelector("#instructions-toggle-label");
+const instructionsContent = document.querySelector("#instructions-content");
 
 const viteUploadEndpoint = import.meta.env?.VITE_UPLOAD_ENDPOINT;
 const levelSmoothingMilliseconds = 150;
@@ -80,6 +91,22 @@ let isUploading = false;
 let isAutoGainActive = false;
 let lastAutoGainTarget = 1;
 
+function updateTargetUrl(targetUrl) {
+  targetFrame.dataset.targetUrl = targetUrl;
+  openSiteButton.disabled = false;
+  widgetOpenSiteButton.disabled = false;
+  if (!isWidgetMode) {
+    targetFrame.src = targetUrl;
+  }
+}
+
+function openTargetSite() {
+  const targetUrl = targetFrame.dataset.targetUrl;
+  if (targetUrl) {
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
+  }
+}
+
 targetFrame.addEventListener("load", () => {
   if (targetFrame.dataset.targetUrl) {
     previewPlaceholder.hidden = true;
@@ -129,8 +156,7 @@ async function loadTestConfiguration() {
 
   const { config, warning } = await loadConfiguration();
   workerUrl = uploadEndpointOverride || config.workerUrl;
-  targetFrame.dataset.targetUrl = config.targetUrl;
-  targetFrame.src = config.targetUrl;
+  updateTargetUrl(config.targetUrl);
   renderTasks(config.tasks);
   if (warning) {
     console.warn(warning);
@@ -146,9 +172,21 @@ window.addEventListener("storage", async (event) => {
 
   const { config } = await loadConfiguration();
   workerUrl = uploadEndpointOverride || config.workerUrl;
-  targetFrame.dataset.targetUrl = config.targetUrl;
-  targetFrame.src = config.targetUrl;
+  updateTargetUrl(config.targetUrl);
   renderTasks(config.tasks);
+});
+
+openSiteButton.addEventListener("click", openTargetSite);
+widgetOpenSiteButton.addEventListener("click", openTargetSite);
+
+openWidgetButton.addEventListener("click", () => {
+  const widgetUrl = new URL(window.location.href);
+  widgetUrl.searchParams.set("view", "widget");
+  window.open(
+    widgetUrl.href,
+    "_blank",
+    "popup=yes,width=420,height=760,resizable=yes,scrollbars=yes,noopener,noreferrer",
+  );
 });
 
 function sanitizeTesterName(name) {
@@ -908,6 +946,14 @@ downloadLocalButton.addEventListener("click", () => {
   } catch (error) {
     showError(`Impossible de télécharger la capture locale : ${error.message}`);
   }
+});
+
+instructionsToggle.hidden = !isWidgetMode;
+instructionsToggle.addEventListener("click", () => {
+  const isExpanded = instructionsToggle.getAttribute("aria-expanded") === "true";
+  instructionsToggle.setAttribute("aria-expanded", String(!isExpanded));
+  instructionsToggleLabel.textContent = isExpanded ? "Afficher" : "Replier";
+  instructionsContent.hidden = isExpanded;
 });
 
 collapseButton.addEventListener("click", () => {
