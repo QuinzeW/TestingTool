@@ -21,7 +21,10 @@ async function loadFfmpegModules() {
   return ffmpegModulesPromise;
 }
 
-export async function assembleWebmParts(files, { onProgress, onStatus } = {}) {
+export async function assembleWebmParts(
+  files,
+  { onLog, onProgress, onStatus, outputFilename = "session-assembled.mp4" } = {},
+) {
   const orderedFiles = [...files].sort((first, second) =>
     first.name.localeCompare(second.name, undefined, {
       numeric: true,
@@ -29,7 +32,7 @@ export async function assembleWebmParts(files, { onProgress, onStatus } = {}) {
     }),
   );
   if (orderedFiles.length === 0) {
-    throw new Error("Sélectionnez au moins un morceau WebM.");
+    throw new Error("Sélectionnez au moins un fichier WebM.");
   }
 
   const [{ FFmpeg }, { toBlobURL, fetchFile }] = await loadFfmpegModules();
@@ -38,6 +41,9 @@ export async function assembleWebmParts(files, { onProgress, onStatus } = {}) {
     if (Number.isFinite(progress)) {
       onProgress?.(Math.max(0, Math.min(1, progress)));
     }
+  });
+  ffmpeg.on("log", ({ type, message }) => {
+    onLog?.(`[${type}] ${message}`);
   });
 
   try {
@@ -52,30 +58,74 @@ export async function assembleWebmParts(files, { onProgress, onStatus } = {}) {
     for (const [index, file] of orderedFiles.entries()) {
       const inputName = `part-${String(index).padStart(4, "0")}.webm`;
       onStatus?.(`Chargement du morceau ${index + 1}/${orderedFiles.length}…`);
-      await ffmpeg.writeFile(inputName, await fetchFile(file));
+      onLog?.(
+        `Ordre naturel ${index + 1}/${orderedFiles.length} : ${file.name} → ${inputName}`,
+      );
+      const fileData = await fetchFile(file);
+      const fileSize = fileData.byteLength;
+      await ffmpeg.writeFile(inputName, fileData);
       inputNames.push(inputName);
+      onLog?.(`Écrit dans le système virtuel : ${inputName} (${fileSize} octets)`);
     }
 
-    onStatus?.("Assemblage de la vidéo WebM…");
-    const exitCode = await ffmpeg.exec([
+    const virtualFiles = await ffmpeg.listDir("/");
+    const virtualFileNames = new Set(virtualFiles.map(({ name }) => name));
+    const missingFiles = inputNames.filter((inputName) => !virtualFileNames.has(inputName));
+    if (missingFiles.length > 0) {
+      throw new Error(
+        `Fichiers absents du système virtuel FFmpeg : ${missingFiles.join(", ")}.`,
+      );
+    }
+
+    const concatList = inputNames.map((inputName) => `file '${inputName}'`).join("\n");
+    await ffmpeg.writeFile("concat_list.txt", new TextEncoder().encode(`${concatList}\n`));
+    const filesAfterConcatListWrite = await ffmpeg.listDir("/");
+    if (!filesAfterConcatListWrite.some(({ name }) => name === "concat_list.txt")) {
+      throw new Error("FFmpeg n’a pas écrit concat_list.txt dans son système virtuel.");
+    }
+    onLog?.(`Fichiers confirmés dans le système virtuel : ${inputNames.join(", ")}`);
+    onLog?.(`Contenu de concat_list.txt :\n${concatList}`);
+
+    onStatus?.("Ré-encodage de la vidéo en MP4 H.264/AAC…");
+    const ffmpegArguments = [
       "-f",
-      "webm",
+      "concat",
+      "-safe",
+      "0",
       "-i",
-      `concat:${inputNames.join("|")}`,
-      "-c",
-      "copy",
-      "session-assembled.webm",
-    ]);
+      "concat_list.txt",
+      "-vf",
+      "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,fps=24",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "28",
+      "-pix_fmt",
+      "yuv420p",
+      "-threads",
+      "1",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "96k",
+      "-movflags",
+      "+faststart",
+      outputFilename,
+    ];
+    onLog?.(`Commande FFmpeg : ffmpeg ${ffmpegArguments.join(" ")}`);
+    const exitCode = await ffmpeg.exec(ffmpegArguments);
     if (exitCode !== 0) {
       throw new Error(`FFmpeg a terminé avec le code ${exitCode}.`);
     }
 
-    const output = await ffmpeg.readFile("session-assembled.webm");
+    const output = await ffmpeg.readFile(outputFilename);
     if (!(output instanceof Uint8Array)) {
       throw new Error("FFmpeg n’a pas généré de fichier vidéo lisible.");
     }
 
-    return new Blob([output], { type: "video/webm" });
+    return new Blob([output], { type: "video/mp4" });
   } finally {
     ffmpeg.terminate();
   }

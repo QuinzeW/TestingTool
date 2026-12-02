@@ -20,6 +20,16 @@
             title="Site à tester"
             referrerpolicy="strict-origin-when-cross-origin"
           ></iframe>
+          <div class="preview-actions">
+            <button
+              class="preview-action-button"
+              id="preview-help-button"
+              type="button"
+              disabled
+            >
+              Le site ne s’affiche pas ?
+            </button>
+          </div>
           <div class="preview-placeholder" id="preview-placeholder" aria-live="polite">
             <div class="preview-mark" aria-hidden="true">
               <span></span>
@@ -30,38 +40,128 @@
         </div>
       </section>
 
+      <dialog class="preview-help-dialog" id="preview-help-dialog" aria-labelledby="preview-help-title">
+        <div class="preview-help-card">
+          <h2 id="preview-help-title">Le site ne s’affiche pas ?</h2>
+          <p>
+            Certains sites bloquent l’affichage dans cette fenêtre. Ouvrez le site
+            <a id="preview-help-link" target="_blank" rel="noopener noreferrer"></a>
+            dans un nouvel onglet et gardez le partage d’écran ou de fenêtre actif.
+          </p>
+          <button class="preview-help-close" id="preview-help-close" type="button">
+            Fermer
+          </button>
+        </div>
+      </dialog>
+
       <aside class="recorder" aria-label="Panneau d’enregistrement">
         <header class="recorder-header">
           <div class="recorder-heading">
             <span class="status-dot" aria-hidden="true"></span>
             <h1>Enregistrement</h1>
           </div>
-          <button
-            class="collapse-button"
-            id="collapse-button"
-            type="button"
-            aria-expanded="true"
-            aria-controls="recorder-content"
-          >
-            <span class="collapse-label">Replier</span>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="m6 3 5 5-5 5" />
-            </svg>
-          </button>
+          <div class="recorder-header-actions">
+            <button
+              class="preview-action-button open-widget-button"
+              id="open-widget-button"
+              type="button"
+            >
+              Mode fenêtre flottante
+            </button>
+            <button
+              class="preview-action-button widget-open-site"
+              id="widget-open-site-button"
+              type="button"
+              disabled
+            >
+              Ouvrir le site
+            </button>
+            <button
+              class="collapse-button"
+              id="collapse-button"
+              type="button"
+              aria-expanded="true"
+              aria-controls="recorder-content"
+            >
+              <span class="collapse-label">Replier</span>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m6 3 5 5-5 5" />
+              </svg>
+            </button>
+          </div>
         </header>
 
         <div class="recorder-content" id="recorder-content">
-          <div class="recording-controls">
+          <section class="instructions-section" id="instructions-section">
+            <header class="instructions-header">
+              <h2>Consignes</h2>
+              <button
+                class="instructions-toggle"
+                id="instructions-toggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="instructions-content"
+                hidden
+              >
+                <span id="instructions-toggle-label">Replier</span>
+              </button>
+            </header>
+            <div id="instructions-content">
+              <ul class="task-list" id="task-list" aria-label="Liste des consignes">
+                <li>Chargement des consignes…</li>
+              </ul>
+            </div>
+          </section>
+
+          <div class="recorder-footer">
+            <p class="error-message" id="error-message" role="alert" hidden></p>
+            <div class="tester-field">
+              <label for="tester-name">Votre nom <span aria-hidden="true">*</span></label>
+              <input
+                id="tester-name"
+                name="testerName"
+                type="text"
+                autocomplete="name"
+                maxlength="100"
+                placeholder="Ex. Camille Martin"
+                required
+                aria-describedby="tester-name-error"
+              />
+              <p class="field-error" id="tester-name-error" role="alert" hidden>
+                Vous devez indiquer votre nom pour démarrer l'enregistrement
+              </p>
+            </div>
+            <div class="microphone-select-field">
+              <select id="microphone-device" name="microphoneDevice" required>
+                <option value="">Choisissez un micro</option>
+              </select>
+              <button
+                class="microphone-discovery-button"
+                id="discover-microphones-button"
+                type="button"
+                hidden
+              >
+                Détecter les microphones
+              </button>
+            </div>
+            <button
+              class="record-button"
+              id="record-button"
+              type="button"
+              aria-pressed="false"
+              disabled
+            >
+              <span class="record-indicator" aria-hidden="true"></span>
+              <span id="record-button-label">Démarrer l’enregistrement</span>
+            </button>
+          </div>
+
+          <div class="recording-status">
             <div class="timer-block">
               <output class="timer" id="timer" aria-label="Durée de l’enregistrement"
                 >00:00</output
               >
-              <p class="timer-status" id="timer-status" aria-live="polite">
-                Prêt à enregistrer
-              </p>
-              <p class="sync-status" id="sync-status" aria-live="polite">
-                En attente de l’enregistrement
-              </p>
+              <p class="timer-status" id="timer-status" aria-live="polite" hidden></p>
             </div>
 
             <div class="microphone-card">
@@ -80,56 +180,6 @@
               </div>
               <span class="microphone-mode">Auto léger</span>
             </div>
-            <p class="capture-hint" id="capture-hint">
-              Dans la boîte de dialogue, sélectionnez l’onglet de test ou votre écran.
-            </p>
-          </div>
-
-          <section class="instructions-section" id="instructions-section">
-            <header class="instructions-header">
-              <h2>Consignes</h2>
-            </header>
-            <ul class="task-list" id="task-list" aria-label="Liste des consignes">
-              <li>Chargement des consignes…</li>
-            </ul>
-          </section>
-
-          <div class="recorder-footer">
-            <p class="error-message" id="error-message" role="alert" hidden></p>
-            <div class="tester-field">
-              <label for="tester-name">Nom du testeur <span aria-hidden="true">*</span></label>
-              <input
-                id="tester-name"
-                name="testerName"
-                type="text"
-                autocomplete="name"
-                maxlength="100"
-                placeholder="Ex. Camille Martin"
-                required
-                aria-describedby="tester-name-error"
-              />
-              <p class="field-error" id="tester-name-error" role="alert" hidden>
-                Vous devez indiquer votre nom pour démarrer l'enregistrement
-              </p>
-            </div>
-            <button
-              class="record-button"
-              id="record-button"
-              type="button"
-              aria-pressed="false"
-              disabled
-            >
-              <span class="record-indicator" aria-hidden="true"></span>
-              <span id="record-button-label">Démarrer l’enregistrement</span>
-            </button>
-            <button
-              class="download-local-button"
-              id="download-local-button"
-              type="button"
-              hidden
-            >
-              Télécharger la capture locale
-            </button>
           </div>
         </div>
       </aside>
