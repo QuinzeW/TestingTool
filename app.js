@@ -18,6 +18,10 @@ const collapseButton = document.querySelector("#collapse-button");
 const openSiteButton = document.querySelector("#open-site-button");
 const widgetOpenSiteButton = document.querySelector("#widget-open-site-button");
 const openWidgetButton = document.querySelector("#open-widget-button");
+const previewHelpButton = document.querySelector("#preview-help-button");
+const previewHelpDialog = document.querySelector("#preview-help-dialog");
+const previewHelpLink = document.querySelector("#preview-help-link");
+const previewHelpCloseButton = document.querySelector("#preview-help-close");
 const timerOutput = document.querySelector("#timer");
 const timerStatus = document.querySelector("#timer-status");
 const syncStatus = document.querySelector("#sync-status");
@@ -95,6 +99,9 @@ function updateTargetUrl(targetUrl) {
   targetFrame.dataset.targetUrl = targetUrl;
   openSiteButton.disabled = false;
   widgetOpenSiteButton.disabled = false;
+  previewHelpButton.disabled = false;
+  previewHelpLink.href = targetUrl;
+  previewHelpLink.textContent = targetUrl;
   if (!isWidgetMode) {
     targetFrame.src = targetUrl;
   }
@@ -178,6 +185,12 @@ window.addEventListener("storage", async (event) => {
 
 openSiteButton.addEventListener("click", openTargetSite);
 widgetOpenSiteButton.addEventListener("click", openTargetSite);
+previewHelpButton.addEventListener("click", () => {
+  previewHelpDialog.showModal();
+});
+previewHelpCloseButton.addEventListener("click", () => {
+  previewHelpDialog.close();
+});
 
 openWidgetButton.addEventListener("click", () => {
   const widgetUrl = new URL(window.location.href);

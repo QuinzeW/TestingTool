@@ -27,6 +27,14 @@
             <button class="preview-action-button" id="open-widget-button" type="button">
               Mode fenêtre flottante
             </button>
+            <button
+              class="preview-action-button"
+              id="preview-help-button"
+              type="button"
+              disabled
+            >
+              Le site ne s’affiche pas ?
+            </button>
           </div>
           <div class="preview-placeholder" id="preview-placeholder" aria-live="polite">
             <div class="preview-mark" aria-hidden="true">
@@ -35,12 +43,22 @@
             <p class="preview-title">Site en test ici</p>
             <p class="preview-caption">Zone d’affichage du prototype</p>
           </div>
-          <p class="preview-help">
-            Certains sites bloquent l’affichage dans cette fenêtre. Ouvrez le site dans un nouvel
-            onglet et gardez le partage d’écran ou de fenêtre actif.
-          </p>
         </div>
       </section>
+
+      <dialog class="preview-help-dialog" id="preview-help-dialog" aria-labelledby="preview-help-title">
+        <div class="preview-help-card">
+          <h2 id="preview-help-title">Le site ne s’affiche pas ?</h2>
+          <p>
+            Certains sites bloquent l’affichage dans cette fenêtre. Ouvrez le site
+            <a id="preview-help-link" target="_blank" rel="noopener noreferrer"></a>
+            dans un nouvel onglet et gardez le partage d’écran ou de fenêtre actif.
+          </p>
+          <button class="preview-help-close" id="preview-help-close" type="button">
+            Fermer
+          </button>
+        </div>
+      </dialog>
 
       <aside class="recorder" aria-label="Panneau d’enregistrement">
         <header class="recorder-header">

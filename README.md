@@ -32,7 +32,9 @@ téléchargement local reste disponible.
 
 Certains sites bloquent leur intégration dans une iframe. Le bouton « Ouvrir le
 site dans un nouvel onglet » permet alors d’accéder au site cible sans quitter
-l’enregistreur. Le bouton « Mode fenêtre flottante » ouvre une petite fenêtre
+l’enregistreur. Si nécessaire, le bouton « Le site ne s’affiche pas ? » affiche
+un message d’aide centré avec un lien direct vers l’URL configurée. Le bouton
+« Mode fenêtre flottante » ouvre une petite fenêtre
 contenant le nom du testeur, les consignes repliables et les commandes
 d’enregistrement. Si vous naviguez entre plusieurs onglets ou fenêtres, partagez
 l’écran entier ou une fenêtre qui contient le site et le widget, et gardez le
