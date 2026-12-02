@@ -179,19 +179,20 @@ button:focus-visible {
   gap: 6px;
 }
 
-.capture-target-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.capture-target-field label {
+.microphone-select-field label {
+  padding: 0;
   color: #455168;
   font-size: 11px;
   font-weight: 600;
 }
 
-.capture-target-field select {
+.microphone-select-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.microphone-select-field select {
   width: 100%;
   min-height: 36px;
   padding: 7px 9px;
@@ -203,21 +204,14 @@ button:focus-visible {
   font-size: 11px;
 }
 
-.capture-target-field select:focus-visible {
+.microphone-select-field select:focus-visible {
   outline: 3px solid #8ab3ef;
   outline-offset: 2px;
 }
 
-.capture-target-field select:disabled {
+.microphone-select-field select:disabled {
   color: #79869a;
   background: #f3f5f8;
-}
-
-.capture-target-warning {
-  margin: 0;
-  color: #8a97aa;
-  font-size: 10px;
-  line-height: 1.4;
 }
 
 .tester-field label {
@@ -265,6 +259,8 @@ button:focus-visible {
 
 .instructions-section {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .instructions-header {
@@ -346,14 +342,6 @@ button:focus-visible {
   display: none;
 }
 
-.capture-hint {
-  margin: -18px 0 0;
-  color: #8a97aa;
-  font-size: 11px;
-  line-height: 1.4;
-  text-align: center;
-}
-
 .preview-mark {
   display: grid;
   width: 44px;
@@ -403,16 +391,18 @@ button:focus-visible {
 
 .recorder-header {
   display: flex;
+  flex-wrap: wrap;
   min-height: 64px;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px 12px;
+  gap: 8px;
+  padding: 12px 16px;
 }
 
 .recorder-heading {
   display: flex;
   min-width: 0;
+  flex: 1 0 100%;
   align-items: center;
   gap: 10px;
 }
@@ -425,6 +415,15 @@ button:focus-visible {
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.recorder-header-actions {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .status-dot {
@@ -477,18 +476,16 @@ button:focus-visible {
 .recorder-content {
   display: grid;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
   gap: 12px;
   padding: 0 20px 20px;
 }
 
-.recording-controls {
+.recording-status {
   display: flex;
-  min-height: 0;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
-  gap: 30px;
+  gap: 12px;
 }
 
 .timer-block {
@@ -513,11 +510,8 @@ button:focus-visible {
   line-height: 1.4;
 }
 
-.sync-status {
-  margin: 5px 0 0;
-  color: #738198;
-  font-size: 11px;
-  line-height: 1.4;
+.timer-status[hidden] {
+  display: none;
 }
 
 .microphone-card {
@@ -720,8 +714,17 @@ button:focus-visible {
   padding-left: 10px;
 }
 
+.recorder.is-collapsed .recorder-header-actions {
+  width: auto;
+  justify-content: center;
+}
+
 .recorder.is-collapsed .recorder-heading,
 .recorder.is-collapsed .recorder-content {
+  display: none;
+}
+
+.recorder.is-collapsed .open-widget-button {
   display: none;
 }
 
@@ -753,7 +756,8 @@ button:focus-visible {
 }
 
 .app-shell.is-widget .preview-column,
-.app-shell.is-widget .collapse-button {
+.app-shell.is-widget .collapse-button,
+.app-shell.is-widget .open-widget-button {
   display: none;
 }
 
@@ -764,8 +768,17 @@ button:focus-visible {
 }
 
 .app-shell.is-widget .recorder-header {
+  flex-wrap: nowrap;
   min-height: 54px;
   padding: 10px 16px;
+}
+
+.app-shell.is-widget .recorder-heading {
+  flex: 0 1 auto;
+}
+
+.app-shell.is-widget .recorder-header-actions {
+  width: auto;
 }
 
 .app-shell.is-widget .widget-open-site {
@@ -775,22 +788,14 @@ button:focus-visible {
 }
 
 .app-shell.is-widget .recorder-content {
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto auto auto;
   align-content: start;
   gap: 14px;
   padding: 0 16px 16px;
 }
 
-.app-shell.is-widget .recording-controls {
-  min-height: auto;
-  justify-content: flex-start;
+.app-shell.is-widget .recording-status {
   gap: 8px;
-  padding: 8px 0;
-}
-
-.app-shell.is-widget .microphone-card,
-.app-shell.is-widget .capture-hint {
-  display: none;
 }
 
 .app-shell.is-widget .timer {
@@ -856,15 +861,6 @@ button:focus-visible {
 
   .task-list {
     max-height: 150px;
-  }
-
-  .recording-controls {
-    gap: 20px;
-    padding: 14px 0;
-  }
-
-  .capture-hint {
-    margin-top: -10px;
   }
 
   .timer {

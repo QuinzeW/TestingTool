@@ -83,15 +83,16 @@
         <section class="admin-card assembly-card" aria-labelledby="assembly-heading">
           <div class="card-heading">
             <p class="admin-eyebrow">Traitement vidéo</p>
-            <h2 id="assembly-heading">Assembler en MP4 H.264</h2>
+            <h2 id="assembly-heading">Convertir ou assembler en MP4 H.264</h2>
           </div>
           <p class="card-description">
-            Sélectionnez les morceaux WebM d’une session ou son dossier. Ils seront triés
-            naturellement puis ré-encodés en 1280 × 720 à 24 images/s dans un fichier MP4 nommé
-            d’après le testeur et l’horodatage.
+            Sélectionnez un fichier WebM à convertir, plusieurs fichiers à assembler ou un
+            dossier de session. Les fichiers seront triés naturellement puis ré-encodés en
+            1280 × 720 à 24 images/s, avec des bandes noires pour conserver les proportions.
+            Le MP4 est compressé en H.264 (CRF 28) et AAC (96 kbit/s).
           </p>
 
-          <label for="webm-files">Sélectionner plusieurs fichiers WebM</label>
+          <label for="webm-files">Sélectionner un ou plusieurs fichiers WebM</label>
           <input
             class="file-input"
             id="webm-files"
@@ -114,20 +115,26 @@
             class="session-name-input"
             id="session-name"
             type="text"
-            placeholder="Déduit des noms des morceaux"
+            placeholder="Déduit du nom du fichier ou du dossier"
             autocomplete="off"
           />
           <div class="detected-heading">
-            <h3>Morceaux détectés</h3>
-            <span id="part-count">0</span>
+            <h3>Fichiers WebM sélectionnés</h3>
+            <span id="file-count">0</span>
           </div>
-          <ol class="assembly-file-list" id="assembly-file-list" aria-label="Morceaux détectés"></ol>
+          <ol
+            class="assembly-file-list"
+            id="assembly-file-list"
+            aria-label="Fichiers WebM sélectionnés"
+          ></ol>
           <button class="primary-button assemble-button" id="assemble-button" type="button" disabled>
-            Assembler en MP4 H.264
+            Convertir ou assembler en MP4 H.264
           </button>
           <progress class="assembly-progress" id="assembly-progress" max="1" value="0" hidden></progress>
           <p class="status-message" id="assembly-status" role="status" aria-live="polite"></p>
-          <p class="codec-note">H.264 · AAC · 1280 × 720 · 24 images/s · MP4</p>
+          <p class="codec-note">
+            H.264 · CRF 28 · AAC 96 kbit/s · 1280 × 720 · 24 images/s · MP4
+          </p>
         </section>
       </div>
     </main>

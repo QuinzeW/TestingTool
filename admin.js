@@ -21,14 +21,14 @@ const webmFilesInput = document.querySelector("#webm-files");
 const webmFolderInput = document.querySelector("#webm-folder");
 const sessionNameInput = document.querySelector("#session-name");
 const assemblyFileList = document.querySelector("#assembly-file-list");
-const partCount = document.querySelector("#part-count");
+const fileCount = document.querySelector("#file-count");
 const assembleButton = document.querySelector("#assemble-button");
 const assemblyProgress = document.querySelector("#assembly-progress");
 const assemblyStatus = document.querySelector("#assembly-status");
 
 let applicationConfig;
 /** @type {File[]} */
-let selectedWebmParts = [];
+let selectedWebmFiles = [];
 
 function normalizeSessionName(value) {
   return value
@@ -128,29 +128,25 @@ function renderTasks() {
 
 function renderAssemblyFiles() {
   assemblyFileList.replaceChildren();
-  selectedWebmParts.forEach((file) => {
+  selectedWebmFiles.forEach((file) => {
     const item = document.createElement("li");
     item.textContent = file.webkitRelativePath || file.name;
     assemblyFileList.append(item);
   });
 
-  partCount.textContent = String(selectedWebmParts.length);
+  fileCount.textContent = String(selectedWebmFiles.length);
   const sessionNames = new Set(
-    selectedWebmParts
+    selectedWebmFiles
       .map((file) => file.name.match(/^(.+)_part-\d+\.webm$/i)?.[1])
       .filter(Boolean),
   );
   const hasConflictingSessions = sessionNames.size > 1;
   const sessionName = normalizeSessionName(sessionNameInput.value);
   assembleButton.disabled =
-    selectedWebmParts.length === 0 || hasConflictingSessions || !sessionName;
+    selectedWebmFiles.length === 0 || hasConflictingSessions || !sessionName;
 
-  if (selectedWebmParts.length === 0) {
-    setMessage(
-      assemblyStatus,
-      "Sélectionnez des fichiers nommés *_part-0000.webm, *_part-0001.webm, etc.",
-      true,
-    );
+  if (selectedWebmFiles.length === 0) {
+    setMessage(assemblyStatus, "Sélectionnez au moins un fichier WebM.", true);
   } else if (hasConflictingSessions) {
     setMessage(assemblyStatus, "Sélectionnez uniquement les morceaux d’une même session.", true);
   } else if (!sessionName) {
@@ -160,16 +156,17 @@ function renderAssemblyFiles() {
       true,
     );
   } else {
+    const count = selectedWebmFiles.length;
     setMessage(
       assemblyStatus,
-      `${selectedWebmParts.length} morceau${selectedWebmParts.length > 1 ? "x" : ""} prêt${selectedWebmParts.length > 1 ? "s" : ""}.`,
+      `${count} fichier${count > 1 ? "s" : ""} WebM prêt${count > 1 ? "s" : ""}.`,
     );
   }
 }
 
 function handleWebmSelection(input, otherInput) {
-  selectedWebmParts = [...input.files]
-    .filter((file) => /^(?:.+_)?part-\d+\.webm$/i.test(file.name))
+  selectedWebmFiles = [...input.files]
+    .filter((file) => /\.webm$/i.test(file.name))
     .sort((first, second) =>
       first.name.localeCompare(second.name, undefined, {
         numeric: true,
@@ -177,8 +174,9 @@ function handleWebmSelection(input, otherInput) {
       }),
     );
   otherInput.value = "";
+  sessionNameInput.value = "";
   const sessionNames = new Set(
-    selectedWebmParts
+    selectedWebmFiles
       .map((file) => file.name.match(/^(.+)_part-\d+\.webm$/i)?.[1])
       .filter(Boolean),
   );
@@ -186,12 +184,14 @@ function handleWebmSelection(input, otherInput) {
     sessionNameInput.value = [...sessionNames][0];
   } else if (sessionNames.size === 0) {
     const folderNames = new Set(
-      selectedWebmParts
+      selectedWebmFiles
         .map((file) => file.webkitRelativePath.split("/")[0])
         .filter(Boolean),
     );
     if (folderNames.size === 1) {
       sessionNameInput.value = [...folderNames][0];
+    } else if (selectedWebmFiles.length === 1) {
+      sessionNameInput.value = selectedWebmFiles[0].name.replace(/\.webm$/i, "");
     }
   }
   renderAssemblyFiles();
@@ -305,7 +305,7 @@ sessionNameInput.addEventListener("input", renderAssemblyFiles);
 
 assembleButton.addEventListener("click", async () => {
   const sessionName = normalizeSessionName(sessionNameInput.value);
-  if (selectedWebmParts.length === 0 || !sessionName) {
+  if (selectedWebmFiles.length === 0 || !sessionName) {
     return;
   }
 
@@ -314,10 +314,10 @@ assembleButton.addEventListener("click", async () => {
   webmFolderInput.disabled = true;
   assemblyProgress.hidden = false;
   assemblyProgress.value = 0;
-  setMessage(assemblyStatus, "Préparation de l’assemblage MP4 H.264…");
+  setMessage(assemblyStatus, "Préparation de la conversion MP4 H.264…");
 
   try {
-    const assembledVideo = await assembleWebmParts(selectedWebmParts, {
+    const assembledVideo = await assembleWebmParts(selectedWebmFiles, {
       outputFilename: `${sessionName}.mp4`,
       onProgress: (progress) => {
         assemblyProgress.value = progress;
@@ -330,14 +330,14 @@ assembleButton.addEventListener("click", async () => {
     downloadFile(assembledVideo, `${sessionName}.mp4`);
     setMessage(assemblyStatus, "Encodage terminé. Le téléchargement du MP4 H.264 a démarré.");
   } catch (error) {
-    console.error("Échec de l’assemblage MP4 des morceaux WebM.", error);
+    console.error("Échec de la conversion des fichiers WebM en MP4.", error);
     setMessage(
       assemblyStatus,
-      `Échec de l’assemblage : ${error.message || "erreur inconnue"}`,
+      `Échec de la conversion ou de l’assemblage : ${error.message || "erreur inconnue"}`,
       true,
     );
   } finally {
-    assembleButton.disabled = selectedWebmParts.length === 0;
+    assembleButton.disabled = selectedWebmFiles.length === 0;
     webmFilesInput.disabled = false;
     webmFolderInput.disabled = false;
   }

@@ -32,7 +32,7 @@ export async function assembleWebmParts(
     }),
   );
   if (orderedFiles.length === 0) {
-    throw new Error("Sélectionnez au moins un morceau WebM.");
+    throw new Error("Sélectionnez au moins un fichier WebM.");
   }
 
   const [{ FFmpeg }, { toBlobURL, fetchFile }] = await loadFfmpegModules();
@@ -60,19 +60,21 @@ export async function assembleWebmParts(
     }
 
     onStatus?.("Ré-encodage de la vidéo en MP4 H.264/AAC…");
+    const inputSource =
+      inputNames.length === 1 ? inputNames[0] : `concat:${inputNames.join("|")}`;
     const exitCode = await ffmpeg.exec([
       "-f",
       "webm",
       "-i",
-      `concat:${inputNames.join("|")}`,
+      inputSource,
       "-vf",
-      "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=24",
+      "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,fps=24",
       "-c:v",
       "libx264",
       "-preset",
       "veryfast",
       "-crf",
-      "23",
+      "28",
       "-pix_fmt",
       "yuv420p",
       "-threads",
@@ -80,7 +82,7 @@ export async function assembleWebmParts(
       "-c:a",
       "aac",
       "-b:a",
-      "128k",
+      "96k",
       "-movflags",
       "+faststart",
       outputFilename,
