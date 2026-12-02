@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Administration du TestingTool." />
+    <title>TestingTool — Administration</title>
+    <link rel="stylesheet" href="admin.css" />
+    <script src="admin.js" type="module"></script>
+  </head>
+  <body>
+    <main class="admin-shell">
+      <header class="admin-header">
+        <div>
+          <p class="admin-eyebrow">TestingTool</p>
+          <h1>Administration</h1>
+        </div>
+        <a class="tester-link" href="./index.html">Retour à l’interface de test</a>
+      </header>
+
+      <form class="pin-card" id="admin-pin-form">
+        <label for="admin-pin">Code d’accès</label>
+        <div class="pin-row">
+          <input
+            id="admin-pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="current-password"
+            required
+          />
+          <button class="primary-button" type="submit">Accéder</button>
+        </div>
+        <p class="status-message" id="pin-status" role="alert"></p>
+      </form>
+
+      <div class="admin-grid" id="admin-content" hidden>
+        <section class="admin-card settings-card" aria-labelledby="settings-heading">
+          <div class="card-heading">
+            <p class="admin-eyebrow">Configuration</p>
+            <h2 id="settings-heading">URL et consignes</h2>
+          </div>
+
+          <form id="target-url-form" class="url-form">
+            <label for="target-url">URL du site à tester</label>
+            <div class="field-row">
+              <input
+                id="target-url"
+                name="targetUrl"
+                type="url"
+                placeholder="https://exemple.com"
+                required
+              />
+              <button class="primary-button" type="submit">Enregistrer</button>
+            </div>
+          </form>
+          <button class="secondary-button" id="export-config" type="button">
+            Exporter config.json
+          </button>
+
+          <div class="section-divider"></div>
+          <div class="section-heading">
+            <h3>Consignes du test</h3>
+            <span class="section-hint">Modifications enregistrées automatiquement</span>
+          </div>
+          <ol class="admin-task-list" id="admin-task-list"></ol>
+          <form id="add-task-form" class="add-task-form">
+            <label for="new-task">Ajouter une consigne</label>
+            <div class="field-row">
+              <input
+                id="new-task"
+                type="text"
+                maxlength="500"
+                placeholder="Texte de la consigne"
+                required
+              />
+              <button class="primary-button" type="submit">Ajouter</button>
+            </div>
+          </form>
+          <p class="status-message" id="config-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="admin-card assembly-card" aria-labelledby="assembly-heading">
+          <div class="card-heading">
+            <p class="admin-eyebrow">Traitement vidéo</p>
+            <h2 id="assembly-heading">Assembler en WebM</h2>
+          </div>
+          <p class="card-description">
+            Sélectionnez les morceaux WebM d’une session ou son dossier. Ils seront triés
+            naturellement puis assemblés sans ré-encodage dans un fichier WebM nommé d’après le testeur et l’horodatage.
+          </p>
+
+          <label for="webm-files">Sélectionner plusieurs fichiers WebM</label>
+          <input
+            class="file-input"
+            id="webm-files"
+            type="file"
+            accept=".webm,video/webm"
+            multiple
+          />
+          <label for="webm-folder">Ou sélectionner un dossier de session</label>
+          <input
+            class="file-input"
+            id="webm-folder"
+            type="file"
+            accept=".webm,video/webm"
+            webkitdirectory
+            multiple
+          />
+
+          <label for="session-name">Nom du testeur et horodatage</label>
+          <input
+            class="session-name-input"
+            id="session-name"
+            type="text"
+            placeholder="Déduit des noms des morceaux"
+            autocomplete="off"
+          />
+          <div class="detected-heading">
+            <h3>Morceaux détectés</h3>
+            <span id="part-count">0</span>
+          </div>
+          <ol class="assembly-file-list" id="assembly-file-list" aria-label="Morceaux détectés"></ol>
+          <button class="primary-button assemble-button" id="assemble-button" type="button" disabled>
+            Assembler en WebM
+          </button>
+          <progress class="assembly-progress" id="assembly-progress" max="1" value="0" hidden></progress>
+          <p class="status-message" id="assembly-status" role="status" aria-live="polite"></p>
+          <p class="codec-note">Copie des flux audio et vidéo · conteneur WebM</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,3 +1,10 @@
+import {
+  configurationStorageKey,
+  defaultWorkerUrl,
+  loadConfiguration,
+  validateHttpUrl,
+} from "./configuration.js";
+
 const recorder = document.querySelector(".recorder");
 const appShell = document.querySelector(".app-shell");
 const recordButton = document.querySelector("#record-button");
@@ -15,13 +22,8 @@ const captureHint = document.querySelector("#capture-hint");
 const meterBars = [...document.querySelectorAll("#level-meter span")];
 const testerNameInput = document.querySelector("#tester-name");
 const testerNameError = document.querySelector("#tester-name-error");
-const instructionsSection = document.querySelector("#instructions-section");
-const instructionsToggle = document.querySelector("#instructions-toggle");
-const instructionsToggleLabel = document.querySelector("#instructions-toggle-label");
 const taskList = document.querySelector("#task-list");
 
-const defaultTargetUrl = "https://france-donnees.com/";
-const defaultWorkerUrl = "https://testingtool.maxime-lefeuvre.workers.dev/";
 const viteUploadEndpoint = import.meta.env?.VITE_UPLOAD_ENDPOINT;
 const levelSmoothingMilliseconds = 150;
 const autoGainStartRms = 0.025;
@@ -34,6 +36,7 @@ const maximumUploadAttempts = 6;
 const initialRetryDelayMilliseconds = 2000;
 
 let workerUrl = defaultWorkerUrl;
+let uploadEndpointOverride;
 let mediaRecorder;
 let screenStream;
 let microphoneStream;
@@ -83,18 +86,6 @@ targetFrame.addEventListener("load", () => {
   }
 });
 
-function validateHttpUrl(value, name) {
-  if (typeof value !== "string") {
-    throw new Error(`La propriété ${name} doit être une URL.`);
-  }
-
-  const parsedUrl = new URL(value);
-  if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-    throw new Error(`L’URL ${name} doit utiliser HTTP ou HTTPS.`);
-  }
-  return parsedUrl.href;
-}
-
 function renderTasks(tasks) {
   taskList.replaceChildren();
 
@@ -121,12 +112,7 @@ function renderTasks(tasks) {
   });
 }
 
-async function loadConfiguration() {
-  let targetUrl = defaultTargetUrl;
-  let configuredWorkerUrl = defaultWorkerUrl;
-  let tasks = [];
-  let uploadEndpointOverride;
-
+async function loadTestConfiguration() {
   if (typeof viteUploadEndpoint === "string" && viteUploadEndpoint.trim()) {
     try {
       uploadEndpointOverride = validateHttpUrl(
@@ -141,41 +127,29 @@ async function loadConfiguration() {
     }
   }
 
-  try {
-    const configUrl = new URL("./public/config.json", document.baseURI);
-    const response = await fetch(configUrl, { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error(`Le serveur a répondu avec le statut ${response.status}.`);
-    }
-
-    const config = await response.json();
-    const configuredTargetUrl = validateHttpUrl(config.targetUrl, "targetUrl");
-    const configuredWorker =
-      config.workerUrl === undefined
-        ? defaultWorkerUrl
-        : validateHttpUrl(config.workerUrl, "workerUrl");
-
-    if (!Array.isArray(config.tasks) || config.tasks.some((task) => typeof task !== "string")) {
-      throw new Error("La propriété tasks doit être un tableau de chaînes de caractères.");
-    }
-
-    targetUrl = configuredTargetUrl;
-    configuredWorkerUrl = configuredWorker;
-    tasks = config.tasks.map((task) => task.trim()).filter(Boolean);
-  } catch (error) {
-    console.warn(
-      "Impossible de charger public/config.json ; utilisation des valeurs par défaut.",
-      error,
-    );
+  const { config, warning } = await loadConfiguration();
+  workerUrl = uploadEndpointOverride || config.workerUrl;
+  targetFrame.dataset.targetUrl = config.targetUrl;
+  targetFrame.src = config.targetUrl;
+  renderTasks(config.tasks);
+  if (warning) {
+    console.warn(warning);
   }
-
-  workerUrl = uploadEndpointOverride || configuredWorkerUrl;
-  targetFrame.dataset.targetUrl = targetUrl;
-  targetFrame.src = targetUrl;
-  renderTasks(tasks);
 }
 
-void loadConfiguration();
+void loadTestConfiguration();
+
+window.addEventListener("storage", async (event) => {
+  if (event.key !== configurationStorageKey) {
+    return;
+  }
+
+  const { config } = await loadConfiguration();
+  workerUrl = uploadEndpointOverride || config.workerUrl;
+  targetFrame.dataset.targetUrl = config.targetUrl;
+  targetFrame.src = config.targetUrl;
+  renderTasks(config.tasks);
+});
 
 function sanitizeTesterName(name) {
   return name
@@ -802,7 +776,7 @@ async function startRecording() {
         allChunks.push(chunkBlob);
         const currentIndex = nextChunkIndex++;
         const partFilename =
-          `part-${String(currentIndex).padStart(4, "0")}.webm`;
+          `${sessionBaseFilename}_part-${String(currentIndex).padStart(4, "0")}.webm`;
         const chunk = {
           blob: chunkBlob,
           chunkIndex: currentIndex,
@@ -934,14 +908,6 @@ downloadLocalButton.addEventListener("click", () => {
   } catch (error) {
     showError(`Impossible de télécharger la capture locale : ${error.message}`);
   }
-});
-
-instructionsToggle.addEventListener("click", () => {
-  const isExpanded = instructionsToggle.getAttribute("aria-expanded") === "true";
-  instructionsToggle.setAttribute("aria-expanded", String(!isExpanded));
-  instructionsToggleLabel.textContent = isExpanded ? "Afficher" : "Masquer";
-  taskList.hidden = isExpanded;
-  instructionsSection.classList.toggle("is-collapsed", isExpanded);
 });
 
 collapseButton.addEventListener("click", () => {

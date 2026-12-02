@@ -156,48 +156,17 @@ button:focus-visible {
   font-weight: 650;
 }
 
-.instructions-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 5px;
-  border: 0;
-  border-radius: 6px;
-  color: #68778e;
-  background: transparent;
-  cursor: pointer;
-  font-size: 11px;
-}
-
-.instructions-toggle:hover {
-  background: #f3f6fa;
-}
-
-.instructions-toggle svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
-  transition: transform 160ms ease;
-}
-
-.instructions-section.is-collapsed .instructions-toggle svg {
-  transform: rotate(-90deg);
-}
-
 .task-list {
   display: grid;
   max-height: 190px;
   gap: 9px;
   overflow-y: auto;
   margin: 0;
-  padding: 0 4px 4px 24px;
+  padding: 0 4px 4px;
   color: #526078;
   font-size: 11px;
   line-height: 1.45;
+  list-style: none;
 }
 
 .task-list li {
@@ -222,10 +191,6 @@ button:focus-visible {
 .task-item input:checked + span {
   color: #8a97aa;
   text-decoration: line-through;
-}
-
-.task-list[hidden] {
-  display: none;
 }
 
 .preview-placeholder[hidden] {

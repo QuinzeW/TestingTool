@@ -33,3 +33,28 @@ téléchargement local reste disponible.
 Le site cible doit autoriser son intégration dans une iframe. Certains sites,
 dont DuckDuckGo, la bloquent via leur politique de sécurité ; dans ce cas,
 remplacez `targetUrl` par l’adresse d’un site qui autorise l’intégration.
+
+## Administration
+
+Ouvrez directement `admin.html` pour accéder à la page d’administration, protégée
+par le code `1234` par défaut. Si l’application est compilée avec Vite, la
+variable `VITE_BACKOFFICE_PIN` permet de définir un autre code. Ce code protège
+seulement l’interface : dans une application statique, il ne constitue pas un
+contrôle d’accès sécurisé.
+
+La page permet de modifier l’URL cible et les consignes ; les changements sont
+enregistrés dans le stockage local du navigateur, qui a priorité sur
+`public/config.json`, et sont répercutés dans les pages de test déjà ouvertes.
+Le bouton d’export télécharge la configuration courante sous forme de
+`config.json`.
+
+Les morceaux transmis sont nommés
+`<testeur>_YYYY-MM-DD_HH-mm-ss_part-0000.webm`,
+`<testeur>_YYYY-MM-DD_HH-mm-ss_part-0001.webm`, etc. Pour assembler une session,
+sélectionnez ses morceaux ou son dossier ; l’ordre naturel des noms est utilisé.
+Les flux sont assemblés sans ré-encodage et téléchargés dans un fichier WebM.
+Le moteur FFmpeg WebAssembly et ses utilitaires sont chargés à la demande depuis
+jsDelivr ; une connexion Internet est donc requise pour l’assemblage. La sortie
+est nommée `<testeur>_YYYY-MM-DD_HH-mm-ss.webm`. Cette méthode n’effectue pas de
+compression supplémentaire ; réduire la taille des fichiers WebM déjà enregistrés
+nécessite un ré-encodage distinct.
