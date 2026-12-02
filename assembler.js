@@ -23,7 +23,7 @@ async function loadFfmpegModules() {
 
 export async function assembleWebmParts(
   files,
-  { onProgress, onStatus, outputFilename = "session-assembled.mp4" } = {},
+  { onLog, onProgress, onStatus, outputFilename = "session-assembled.mp4" } = {},
 ) {
   const orderedFiles = [...files].sort((first, second) =>
     first.name.localeCompare(second.name, undefined, {
@@ -42,6 +42,9 @@ export async function assembleWebmParts(
       onProgress?.(Math.max(0, Math.min(1, progress)));
     }
   });
+  ffmpeg.on("log", ({ type, message }) => {
+    onLog?.(`[${type}] ${message}`);
+  });
 
   try {
     onStatus?.("Chargement du moteur FFmpeg…");
@@ -55,18 +58,42 @@ export async function assembleWebmParts(
     for (const [index, file] of orderedFiles.entries()) {
       const inputName = `part-${String(index).padStart(4, "0")}.webm`;
       onStatus?.(`Chargement du morceau ${index + 1}/${orderedFiles.length}…`);
-      await ffmpeg.writeFile(inputName, await fetchFile(file));
+      onLog?.(
+        `Ordre naturel ${index + 1}/${orderedFiles.length} : ${file.name} → ${inputName}`,
+      );
+      const fileData = await fetchFile(file);
+      const fileSize = fileData.byteLength;
+      await ffmpeg.writeFile(inputName, fileData);
       inputNames.push(inputName);
+      onLog?.(`Écrit dans le système virtuel : ${inputName} (${fileSize} octets)`);
     }
 
+    const virtualFiles = await ffmpeg.listDir("/");
+    const virtualFileNames = new Set(virtualFiles.map(({ name }) => name));
+    const missingFiles = inputNames.filter((inputName) => !virtualFileNames.has(inputName));
+    if (missingFiles.length > 0) {
+      throw new Error(
+        `Fichiers absents du système virtuel FFmpeg : ${missingFiles.join(", ")}.`,
+      );
+    }
+
+    const concatList = inputNames.map((inputName) => `file '${inputName}'`).join("\n");
+    await ffmpeg.writeFile("concat_list.txt", new TextEncoder().encode(`${concatList}\n`));
+    const filesAfterConcatListWrite = await ffmpeg.listDir("/");
+    if (!filesAfterConcatListWrite.some(({ name }) => name === "concat_list.txt")) {
+      throw new Error("FFmpeg n’a pas écrit concat_list.txt dans son système virtuel.");
+    }
+    onLog?.(`Fichiers confirmés dans le système virtuel : ${inputNames.join(", ")}`);
+    onLog?.(`Contenu de concat_list.txt :\n${concatList}`);
+
     onStatus?.("Ré-encodage de la vidéo en MP4 H.264/AAC…");
-    const inputSource =
-      inputNames.length === 1 ? inputNames[0] : `concat:${inputNames.join("|")}`;
-    const exitCode = await ffmpeg.exec([
+    const ffmpegArguments = [
       "-f",
-      "webm",
+      "concat",
+      "-safe",
+      "0",
       "-i",
-      inputSource,
+      "concat_list.txt",
       "-vf",
       "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,fps=24",
       "-c:v",
@@ -86,7 +113,9 @@ export async function assembleWebmParts(
       "-movflags",
       "+faststart",
       outputFilename,
-    ]);
+    ];
+    onLog?.(`Commande FFmpeg : ffmpeg ${ffmpegArguments.join(" ")}`);
+    const exitCode = await ffmpeg.exec(ffmpegArguments);
     if (exitCode !== 0) {
       throw new Error(`FFmpeg a terminé avec le code ${exitCode}.`);
     }

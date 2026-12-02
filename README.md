@@ -1,6 +1,6 @@
 # TestingTool
 
-Interface de test avec capture locale de l’écran et du microphone, réalisée sans
+Interface de test avec capture de l’écran et du microphone, réalisée sans
 dépendance de build. L’URL du site testé se configure dans `public/config.json`.
 Le microphone est capturé en mono avec les traitements automatiques du navigateur
 désactivés. Un gain adaptatif plafonné et une compression légère sont appliqués
@@ -17,32 +17,31 @@ multipart envoie uniquement le morceau concerné, strictement dans l’ordre, à
 `VITE_UPLOAD_ENDPOINT` (ou au `workerUrl` de configuration en mode statique).
 Le compteur de durée cumule les segments enregistrés sans inclure les pauses.
 Les champs comprennent `filename`, `partFilename`, `testerName`, `timestamp`,
-`sessionId`, `chunkIndex`, `isFinal` et `file`. Chaque morceau bénéficie de six
-tentatives au maximum avec un délai exponentiel. Chaque arrêt télécharge le
-segment WebM courant : `<nom-nettoye>_YYYY-MM-DD_HH-mm-ss.webm` au premier arrêt,
-puis des fichiers distincts suffixés `_segment-02.webm`, `_segment-03.webm`,
-etc. En cas d’échec définitif d’envoi, un bouton permet de télécharger à nouveau
-le dernier segment.
+`sessionId`, `chunkIndex`, `isFinal` et `file`. Chaque morceau est envoyé une
+seule fois afin d’éviter la création de doublons si la réponse du Worker est
+ambiguë. Les transferts continuent en arrière-plan après l’arrêt et ne bloquent
+pas la reprise. Les vidéos sont envoyées vers Google Drive via le Worker
+configuré ; aucun fichier WebM n’est téléchargé localement après l’arrêt. En cas
+d’échec, l’erreur est affichée et il faut vérifier Drive avant tout nouvel envoi.
 Les cases des consignes restent locales au navigateur.
 
 ## Lancer l’application
 
 Servez le dossier en HTTPS ou sur `localhost`, puis ouvrez `index.html`.
 Autorisez le partage d’écran et l’accès au microphone lorsque le navigateur le
-demande. Arrêtez l’enregistrement avec le bouton ou depuis l’interface native de
-partage d’écran : le segment vidéo WebM est alors téléchargé localement. Le
-bouton « Reprendre l’enregistrement » continue la même session tant que cette
-page reste ouverte. Pendant la pause, les flux d’écran et de microphone restent
-actifs pour éviter de redemander les autorisations ; ils sont libérés à la
-fermeture ou au rechargement de la page. Si le partage d’écran est arrêté depuis
-le navigateur, il faudra sélectionner à nouveau une cible pour reprendre. Au
-démarrage, choisissez dans le sélecteur natif l’onglet, la fenêtre ou l’écran
-complet à capturer ; ne partagez pas la fenêtre flottante elle-même. La capture
-demande idéalement 1280 × 720 à 24 images/s (30 maximum). Depuis la fenêtre
-flottante, le sélecteur de partage est demandé par la fenêtre principale.
-Une copie est aussi envoyée en multipart/form-data au Worker configuré dans
-`public/config.json`. En cas d’échec de l’envoi, l’erreur est affichée et le
-téléchargement local reste disponible.
+demande. Si aucun micro n’apparaît dans la liste, cliquez sur « Détecter les
+microphones » et autorisez son accès dans le navigateur. Arrêtez l’enregistrement
+avec le bouton ou depuis l’interface native de partage d’écran ; les morceaux
+WebM sont envoyés vers Google Drive via le Worker configuré. Le bouton
+« Reprendre l’enregistrement » continue la même session tant que cette page reste
+ouverte. À chaque démarrage ou reprise, le sélecteur natif s’ouvre :
+choisissez l’onglet, la fenêtre ou l’écran complet à capturer ; ne partagez pas
+la fenêtre flottante elle-même. Pendant la pause, les flux précédents restent
+actifs jusqu’à ce qu’une nouvelle cible soit choisie ; ils sont libérés à la
+fermeture ou au rechargement de la page. La capture demande idéalement
+1280 × 720 à 24 images/s (30 maximum). Depuis la fenêtre flottante, le sélecteur
+de partage est demandé par la fenêtre principale. En cas d’échec de l’envoi,
+l’erreur est affichée.
 
 Certains sites bloquent leur intégration dans une iframe. Le bouton « Ouvrir le
 site dans un nouvel onglet » permet alors d’accéder au site cible sans quitter
@@ -82,3 +81,6 @@ Le moteur FFmpeg WebAssembly et ses utilitaires sont chargés à la demande depu
 jsDelivr ; une connexion Internet est donc requise pour l’assemblage. La sortie
 est nommée `<testeur>_YYYY-MM-DD_HH-mm-ss.mp4`, avec `libx264 -crf 28`, audio
 AAC à `96k` et `-movflags +faststart`.
+L’admin affiche les journaux FFmpeg pendant l’assemblage ; les fichiers écrits
+dans son système virtuel et leur ordre dans `concat_list.txt` y sont également
+indiqués pour faciliter le diagnostic.

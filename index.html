@@ -110,17 +110,13 @@
               <ul class="task-list" id="task-list" aria-label="Liste des consignes">
                 <li>Chargement des consignes…</li>
               </ul>
-              <p class="share-hint">
-                Si vous passez d’un onglet ou d’une fenêtre à l’autre, partagez l’écran entier ou
-                la fenêtre contenant le site et le widget.
-              </p>
             </div>
           </section>
 
           <div class="recorder-footer">
             <p class="error-message" id="error-message" role="alert" hidden></p>
             <div class="tester-field">
-              <label for="tester-name">Nom du testeur <span aria-hidden="true">*</span></label>
+              <label for="tester-name">Votre nom <span aria-hidden="true">*</span></label>
               <input
                 id="tester-name"
                 name="testerName"
@@ -136,10 +132,17 @@
               </p>
             </div>
             <div class="microphone-select-field">
-              <label for="microphone-device">Microphone</label>
               <select id="microphone-device" name="microphoneDevice" required>
                 <option value="">Choisissez un micro</option>
               </select>
+              <button
+                class="microphone-discovery-button"
+                id="discover-microphones-button"
+                type="button"
+                hidden
+              >
+                Détecter les microphones
+              </button>
             </div>
             <button
               class="record-button"
@@ -150,14 +153,6 @@
             >
               <span class="record-indicator" aria-hidden="true"></span>
               <span id="record-button-label">Démarrer l’enregistrement</span>
-            </button>
-            <button
-              class="download-local-button"
-              id="download-local-button"
-              type="button"
-              hidden
-            >
-              Télécharger la capture locale
             </button>
           </div>
 

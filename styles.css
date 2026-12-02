@@ -214,6 +214,26 @@ button:focus-visible {
   background: #f3f5f8;
 }
 
+.microphone-discovery-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  color: #3263a5;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+}
+
+.microphone-discovery-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.microphone-discovery-button[hidden] {
+  display: none;
+}
+
 .tester-field label {
   color: #455168;
   font-size: 12px;
@@ -305,13 +325,6 @@ button:focus-visible {
   font-size: 11px;
   line-height: 1.45;
   list-style: none;
-}
-
-.share-hint {
-  margin: 8px 0 0;
-  color: #8793a4;
-  font-size: 10px;
-  line-height: 1.4;
 }
 
 .task-list li {
@@ -673,30 +686,6 @@ button:focus-visible {
 
 .record-button.is-recording .record-indicator {
   display: block;
-}
-
-.download-local-button {
-  display: flex;
-  width: 100%;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 12px;
-  border: 1px solid #d5deea;
-  border-radius: 10px;
-  color: #3263a5;
-  background: #fff;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.download-local-button:hover {
-  background: #f3f6fa;
-}
-
-.download-local-button[hidden] {
-  display: none;
 }
 
 .recorder.is-collapsed {

@@ -25,6 +25,8 @@ const fileCount = document.querySelector("#file-count");
 const assembleButton = document.querySelector("#assemble-button");
 const assemblyProgress = document.querySelector("#assembly-progress");
 const assemblyStatus = document.querySelector("#assembly-status");
+const assemblyLogDetails = document.querySelector("#assembly-log-details");
+const assemblyLog = document.querySelector("#assembly-log");
 
 let applicationConfig;
 /** @type {File[]} */
@@ -314,6 +316,9 @@ assembleButton.addEventListener("click", async () => {
   webmFolderInput.disabled = true;
   assemblyProgress.hidden = false;
   assemblyProgress.value = 0;
+  assemblyLog.textContent = "";
+  assemblyLogDetails.hidden = false;
+  assemblyLogDetails.open = true;
   setMessage(assemblyStatus, "Préparation de la conversion MP4 H.264…");
 
   try {
@@ -321,6 +326,11 @@ assembleButton.addEventListener("click", async () => {
       outputFilename: `${sessionName}.mp4`,
       onProgress: (progress) => {
         assemblyProgress.value = progress;
+      },
+      onLog: (message) => {
+        console.info(`[FFmpeg] ${message}`);
+        assemblyLog.textContent += `${message}\n`;
+        assemblyLog.scrollTop = assemblyLog.scrollHeight;
       },
       onStatus: (status) => {
         setMessage(assemblyStatus, status);

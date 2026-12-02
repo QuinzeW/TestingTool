@@ -25,13 +25,13 @@ const timerOutput = document.querySelector("#timer");
 const timerStatus = document.querySelector("#timer-status");
 const microphoneStatus = document.querySelector("#microphone-status");
 const errorMessage = document.querySelector("#error-message");
-const downloadLocalButton = document.querySelector("#download-local-button");
 const targetFrame = document.querySelector("#target-frame");
 const previewPlaceholder = document.querySelector("#preview-placeholder");
 const meterBars = [...document.querySelectorAll("#level-meter span")];
 const testerNameInput = document.querySelector("#tester-name");
 const testerNameError = document.querySelector("#tester-name-error");
 const microphoneSelect = document.querySelector("#microphone-device");
+const discoverMicrophonesButton = document.querySelector("#discover-microphones-button");
 const taskList = document.querySelector("#task-list");
 const instructionsToggle = document.querySelector("#instructions-toggle");
 const instructionsToggleLabel = document.querySelector("#instructions-toggle-label");
@@ -45,8 +45,6 @@ const autoGainSilenceRms = 0.003;
 const autoGainTargetRms = 0.06;
 const autoGainMaximum = 2.5;
 const autoGainChangeThreshold = 0.15;
-const maximumUploadAttempts = 6;
-const initialRetryDelayMilliseconds = 2000;
 
 let workerUrl = defaultWorkerUrl;
 let uploadEndpointOverride;
@@ -68,19 +66,13 @@ let meterInterval;
 let timerInterval;
 let recordingStartedAt;
 let totalRecordedSeconds = 0;
-/** @type {Blob[]} */
-let allChunks = [];
 let pendingUploadChunk;
 let nextChunkIndex = 0;
 let uploadQueue = Promise.resolve();
-let uploadFailure;
 let sessionId;
 let sessionTimestamp;
 let sessionBaseFilename;
 let sessionTesterName;
-let sessionSegmentCount = 0;
-let localFallbackBlob;
-let localFallbackFilename;
 let screenVideoTrack;
 let screenShareEndedHandler;
 let isStopping = false;
@@ -89,7 +81,7 @@ let smoothedMicrophoneLevel = 0;
 let lastMeterUpdateAt = 0;
 let activeTesterName = "";
 let isPreparing = false;
-let isUploading = false;
+let isDiscoveringMicrophones = false;
 let isPageLeaving = false;
 let isAutoGainActive = false;
 let lastAutoGainTarget = 1;
@@ -269,7 +261,7 @@ function updateRecordingControls() {
   const isRecording = mediaRecorder?.state === "recording";
   const isMissingTesterName = !testerNameInput.value.trim();
   const areCaptureControlsLocked =
-    isPreparing || isRecording || isStopping || isUploading;
+    isPreparing || isRecording || isStopping;
   const isMicrophoneCaptureActive = hasActiveMicrophoneCapture();
   microphoneStatus.textContent = isRecording
     ? "Micro actif"
@@ -279,11 +271,14 @@ function updateRecordingControls() {
         ? "Micro prêt"
         : "Micro non sélectionné";
   testerNameInput.disabled = areCaptureControlsLocked || Boolean(sessionId);
-  microphoneSelect.disabled = areCaptureControlsLocked || isMicrophoneCaptureActive;
+  microphoneSelect.disabled =
+    areCaptureControlsLocked || isDiscoveringMicrophones || isMicrophoneCaptureActive;
+  discoverMicrophonesButton.disabled =
+    areCaptureControlsLocked || isDiscoveringMicrophones || isMicrophoneCaptureActive;
   recordButton.disabled =
     isPreparing ||
+    isDiscoveringMicrophones ||
     isStopping ||
-    isUploading ||
     (!isRecording && !microphoneSelect.value);
   recordButtonLabel.textContent = isPreparing
     ? "Préparation écran + micro…"
@@ -325,8 +320,9 @@ function clearError() {
 
 async function refreshMicrophoneDevices() {
   if (!navigator.mediaDevices?.enumerateDevices) {
+    discoverMicrophonesButton.hidden = false;
     showError("La sélection d’un microphone n’est pas prise en charge par ce navigateur.");
-    return;
+    return undefined;
   }
 
   try {
@@ -334,6 +330,8 @@ async function refreshMicrophoneDevices() {
     const audioInputs = (await navigator.mediaDevices.enumerateDevices()).filter(
       (device) => device.kind === "audioinput" && device.deviceId,
     );
+    discoverMicrophonesButton.hidden =
+      audioInputs.length > 0 && audioInputs.every((device) => device.label);
     microphoneSelect.replaceChildren(new Option("Choisissez un micro", ""));
 
     audioInputs.forEach((device, index) => {
@@ -350,8 +348,44 @@ async function refreshMicrophoneDevices() {
       microphoneSelect.add(new Option("Aucun microphone détecté", ""));
     }
     updateRecordingControls();
+    return audioInputs.length;
   } catch (error) {
+    discoverMicrophonesButton.hidden = false;
     showError(`Impossible de charger la liste des microphones : ${error.message}`);
+    return undefined;
+  }
+}
+
+async function discoverMicrophones() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    showError("La détection des microphones n’est pas prise en charge par ce navigateur.");
+    return;
+  }
+
+  isDiscoveringMicrophones = true;
+  updateRecordingControls();
+  clearError();
+  let temporaryStream;
+  try {
+    temporaryStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const microphoneCount = await refreshMicrophoneDevices();
+    if (microphoneCount === 0) {
+      showError("Aucun microphone n’a été détecté sur cet appareil.");
+    }
+  } catch (error) {
+    if (error?.name === "NotAllowedError" || error?.name === "SecurityError") {
+      showError(
+        "L’accès au microphone est bloqué. Autorisez-le dans les paramètres du navigateur, puis réessayez.",
+      );
+    } else if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
+      showError("Aucun microphone n’a été détecté sur cet appareil.");
+    } else {
+      showError(`Impossible de détecter les microphones : ${error.message}`);
+    }
+  } finally {
+    temporaryStream?.getTracks().forEach((track) => track.stop());
+    isDiscoveringMicrophones = false;
+    updateRecordingControls();
   }
 }
 
@@ -564,17 +598,6 @@ function createWebmRecorder(stream) {
   throw new Error("Ce navigateur ne prend pas en charge l’enregistrement vidéo WebM.");
 }
 
-function downloadRecording(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
 async function uploadChunk(chunk) {
   const formData = new FormData();
   formData.append("file", chunk.blob, chunk.partFilename);
@@ -597,66 +620,24 @@ async function uploadChunk(chunk) {
   }
 }
 
-function wait(milliseconds) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
-}
-
-async function uploadChunkWithRetries(chunk) {
-  let lastError;
-
-  for (let attempt = 1; attempt <= maximumUploadAttempts; attempt += 1) {
+function enqueueUploadChunk(chunk) {
+  uploadQueue = uploadQueue.then(async () => {
     try {
       await uploadChunk(chunk);
-      return;
     } catch (error) {
-      lastError = error;
-      const retryDelayMilliseconds =
-        attempt < maximumUploadAttempts
-          ? initialRetryDelayMilliseconds * 2 ** (attempt - 1)
-          : undefined;
       console.error("Échec d’envoi d’un morceau WebM.", {
-        attempt,
         sessionId,
         chunkIndex: chunk.chunkIndex,
         partFilename: chunk.partFilename,
         sizeBytes: chunk.blob.size,
         httpStatus: error?.status,
         errorMessage: error?.message || String(error),
-        maximumUploadAttempts,
-        retryDelayMilliseconds,
         error,
         errorStack: error?.stack,
       });
-
-      if (retryDelayMilliseconds !== undefined) {
-        await wait(retryDelayMilliseconds);
-      }
-    }
-  }
-
-  console.error("Échec définitif de l’envoi d’un morceau WebM.", {
-    sessionId,
-    chunkIndex: chunk.chunkIndex,
-    partFilename: chunk.partFilename,
-    sizeBytes: chunk.blob.size,
-    attempts: maximumUploadAttempts,
-    error: lastError,
-  });
-  throw new Error(
-    `Échec après ${maximumUploadAttempts} tentatives : ${lastError?.message || "erreur réseau inconnue"}`,
-  );
-}
-
-function enqueueUploadChunk(chunk) {
-  uploadQueue = uploadQueue.then(async () => {
-    try {
-      if (uploadFailure) {
-        return;
-      }
-
-      await uploadChunkWithRetries(chunk);
-    } catch (error) {
-      uploadFailure = { chunkIndex: chunk.chunkIndex, error };
+      showError(
+        `Échec d’envoi du fichier ${chunk.partFilename}. Vérifiez Google Drive avant toute nouvelle tentative pour éviter un doublon. ${error.message}`,
+      );
     }
   });
 }
@@ -699,13 +680,9 @@ async function setupMicrophoneProcessing() {
   processedAudioStream = destinationNode.stream;
 }
 
-async function handleRecorderStop(activeRecorder) {
+function handleRecorderStop(recordedChunkCount) {
+  const stopStatus = finalStopStatus;
   const errors = [];
-
-  isUploading = true;
-  updateRecordingControls();
-  timerStatus.hidden = false;
-  timerStatus.textContent = finalStopStatus;
 
   if (pendingUploadChunk) {
     enqueueUploadChunk({ ...pendingUploadChunk, isFinal: true });
@@ -726,54 +703,16 @@ async function handleRecorderStop(activeRecorder) {
     errors.push(`Impossible de libérer les ressources de capture : ${error.message}`);
   }
 
-  try {
-    await uploadQueue;
-  } catch (error) {
-    uploadFailure = {
-      chunkIndex: Math.max(0, nextChunkIndex - 1),
-      error,
-    };
-  }
-
-  if (allChunks.length === 0) {
+  if (recordedChunkCount === 0) {
     errors.push("Aucune vidéo n’a été enregistrée.");
-  } else {
-    try {
-      const recording = new Blob(allChunks, {
-        type: activeRecorder.mimeType || "video/webm",
-      });
-      const filename =
-        sessionSegmentCount === 1
-          ? `${sessionBaseFilename}.webm`
-          : `${sessionBaseFilename}_segment-${String(sessionSegmentCount).padStart(2, "0")}.webm`;
-
-      if (uploadFailure) {
-        localFallbackBlob = recording;
-        localFallbackFilename = filename;
-        downloadLocalButton.hidden = false;
-      }
-
-      try {
-        downloadRecording(recording, filename);
-      } catch (error) {
-        localFallbackBlob = recording;
-        localFallbackFilename = filename;
-        downloadLocalButton.hidden = false;
-        errors.push(`Impossible de télécharger la capture localement : ${error.message}`);
-      }
-    } catch (error) {
-      errors.push(`Impossible de préparer la capture locale : ${error.message}`);
-    }
   }
 
   mediaRecorder = undefined;
-  allChunks = [];
   pendingUploadChunk = undefined;
   isStopping = false;
-  isUploading = false;
   updateRecordingControls();
   timerStatus.hidden = false;
-  timerStatus.textContent = finalStopStatus;
+  timerStatus.textContent = stopStatus;
   if (errors.length) {
     showError(errors.join(" "));
   }
@@ -794,7 +733,7 @@ async function startRecording() {
     updateRecordingControls();
     return;
   }
-  if (isPreparing || isStopping || isUploading) {
+  if (isPreparing || isStopping) {
     return;
   }
 
@@ -809,21 +748,15 @@ async function startRecording() {
   clearError();
   activeTesterName = testerName;
   isPreparing = true;
-  allChunks = [];
   pendingUploadChunk = undefined;
   if (isNewSession) {
     nextChunkIndex = 0;
     totalRecordedSeconds = 0;
     uploadQueue = Promise.resolve();
-    uploadFailure = undefined;
     sessionId = undefined;
     sessionTimestamp = undefined;
     sessionBaseFilename = undefined;
     sessionTesterName = undefined;
-    sessionSegmentCount = 0;
-    localFallbackBlob = undefined;
-    localFallbackFilename = undefined;
-    downloadLocalButton.hidden = true;
   }
   recordButton.disabled = true;
   testerNameInput.disabled = true;
@@ -833,7 +766,7 @@ async function startRecording() {
   try {
     const displayMediaDevices = getDisplayMediaDevices();
     if (
-      (!hasActiveDisplayCapture() && !displayMediaDevices?.getDisplayMedia) ||
+      !displayMediaDevices?.getDisplayMedia ||
       (!hasActiveMicrophoneCapture() && !navigator.mediaDevices?.getUserMedia)
     ) {
       throw new Error(
@@ -868,14 +801,15 @@ async function startRecording() {
       preferCurrentTab: true,
     };
 
-    if (!hasActiveDisplayCapture()) {
-      clearDisplayCapture();
-      screenStream = await displayMediaDevices.getDisplayMedia(displayOptions);
-      screenVideoTrack = screenStream.getVideoTracks()[0];
-      if (!screenVideoTrack) {
-        throw new Error("Aucune piste vidéo n’a été fournie par le partage d’écran.");
-      }
+    const newScreenStream = await displayMediaDevices.getDisplayMedia(displayOptions);
+    const newScreenVideoTrack = newScreenStream.getVideoTracks()[0];
+    if (!newScreenVideoTrack) {
+      newScreenStream.getTracks().forEach((track) => track.stop());
+      throw new Error("Aucune piste vidéo n’a été fournie par le partage d’écran.");
     }
+    clearDisplayCapture();
+    screenStream = newScreenStream;
+    screenVideoTrack = newScreenVideoTrack;
 
     if (!hasActiveMicrophoneCapture()) {
       microphoneStream?.getTracks().forEach((track) => track.stop());
@@ -910,11 +844,12 @@ async function startRecording() {
     recordingStream = new MediaStream([screenVideoTrack, processedMicrophoneTrack]);
     mediaRecorder = createWebmRecorder(recordingStream);
     const activeRecorder = mediaRecorder;
+    let recordedChunkCount = 0;
 
     activeRecorder.addEventListener("dataavailable", (event) => {
       if (event.data && event.data.size > 0) {
         const chunkBlob = event.data;
-        allChunks.push(chunkBlob);
+        recordedChunkCount += 1;
         const currentIndex = nextChunkIndex++;
         const partFilename =
           `${sessionBaseFilename}_part-${String(currentIndex).padStart(4, "0")}.webm`;
@@ -933,7 +868,7 @@ async function startRecording() {
     activeRecorder.addEventListener(
       "stop",
       () => {
-        void handleRecorderStop(activeRecorder);
+        handleRecorderStop(recordedChunkCount);
       },
       { once: true },
     );
@@ -950,7 +885,6 @@ async function startRecording() {
     );
 
     activeRecorder.start(15_000);
-    sessionSegmentCount += 1;
     setRecordingState(true);
     startTimer();
     meterInterval = window.setInterval(updateMeter, 50);
@@ -991,24 +925,18 @@ async function startRecording() {
       }
     }
     mediaRecorder = undefined;
-    allChunks = [];
     pendingUploadChunk = undefined;
     isStopping = false;
     if (isNewSession) {
       nextChunkIndex = 0;
       totalRecordedSeconds = 0;
       uploadQueue = Promise.resolve();
-      uploadFailure = undefined;
       sessionId = undefined;
       sessionTimestamp = undefined;
       sessionBaseFilename = undefined;
       sessionTesterName = undefined;
-      sessionSegmentCount = 0;
       activeTesterName = "";
       setElapsedTime(0);
-      localFallbackBlob = undefined;
-      localFallbackFilename = undefined;
-      downloadLocalButton.hidden = true;
     }
     setRecordingState(false);
 
@@ -1073,20 +1001,8 @@ microphoneSelect.addEventListener("change", () => {
   updateRecordingControls();
 });
 
-downloadLocalButton.addEventListener("click", () => {
-  if (!localFallbackBlob || !localFallbackFilename) {
-    showError("Aucune capture locale de secours n’est disponible.");
-    return;
-  }
-
-  try {
-    downloadRecording(localFallbackBlob, localFallbackFilename);
-    downloadLocalButton.hidden = true;
-    localFallbackBlob = undefined;
-    localFallbackFilename = undefined;
-  } catch (error) {
-    showError(`Impossible de télécharger la capture locale : ${error.message}`);
-  }
+discoverMicrophonesButton.addEventListener("click", () => {
+  void discoverMicrophones();
 });
 
 instructionsToggle.hidden = !isWidgetMode;
