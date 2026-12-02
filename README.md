@@ -26,6 +26,10 @@ Servez le dossier en HTTPS ou sur `localhost`, puis ouvrez `index.html`.
 Autorisez le partage d’écran et l’accès au microphone lorsque le navigateur le
 demande. Arrêtez l’enregistrement avec le bouton ou depuis l’interface native de
 partage d’écran : le fichier vidéo WebM est alors téléchargé localement.
+Choisissez la fenêtre ou l’onglet du site, ou l’écran complet ; ne partagez pas
+la fenêtre flottante elle-même. La capture demande idéalement 1280 × 720 à
+24 images/s (30 maximum). Depuis la fenêtre flottante, le sélecteur de partage
+est demandé par la fenêtre principale.
 Une copie est aussi envoyée en multipart/form-data au Worker configuré dans
 `public/config.json`. En cas d’échec de l’envoi, l’erreur est affichée et le
 téléchargement local reste disponible.
@@ -58,9 +62,10 @@ Les morceaux transmis sont nommés
 `<testeur>_YYYY-MM-DD_HH-mm-ss_part-0000.webm`,
 `<testeur>_YYYY-MM-DD_HH-mm-ss_part-0001.webm`, etc. Pour assembler une session,
 sélectionnez ses morceaux ou son dossier ; l’ordre naturel des noms est utilisé.
-Les flux sont assemblés sans ré-encodage et téléchargés dans un fichier WebM.
+Les morceaux sont ré-encodés et assemblés en MP4 H.264/AAC, normalisé en
+1280 × 720 à 24 images/s. Le redimensionnement avec bandes de remplissage et la
+cadence constante absorbent les changements de dimensions pendant la capture.
 Le moteur FFmpeg WebAssembly et ses utilitaires sont chargés à la demande depuis
 jsDelivr ; une connexion Internet est donc requise pour l’assemblage. La sortie
-est nommée `<testeur>_YYYY-MM-DD_HH-mm-ss.webm`. Cette méthode n’effectue pas de
-compression supplémentaire ; réduire la taille des fichiers WebM déjà enregistrés
-nécessite un ré-encodage distinct.
+est nommée `<testeur>_YYYY-MM-DD_HH-mm-ss.mp4`, avec `libx264`, audio AAC et
+`-movflags +faststart`.

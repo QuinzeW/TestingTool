@@ -179,6 +179,47 @@ button:focus-visible {
   gap: 6px;
 }
 
+.capture-target-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.capture-target-field label {
+  color: #455168;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.capture-target-field select {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #dce2ea;
+  border-radius: 9px;
+  color: #455168;
+  background: #fff;
+  font: inherit;
+  font-size: 11px;
+}
+
+.capture-target-field select:focus-visible {
+  outline: 3px solid #8ab3ef;
+  outline-offset: 2px;
+}
+
+.capture-target-field select:disabled {
+  color: #79869a;
+  background: #f3f5f8;
+}
+
+.capture-target-warning {
+  margin: 0;
+  color: #8a97aa;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .tester-field label {
   color: #455168;
   font-size: 12px;

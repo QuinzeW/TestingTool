@@ -34,6 +34,8 @@ const captureHint = document.querySelector("#capture-hint");
 const meterBars = [...document.querySelectorAll("#level-meter span")];
 const testerNameInput = document.querySelector("#tester-name");
 const testerNameError = document.querySelector("#tester-name-error");
+const captureTargetSelect = document.querySelector("#capture-target");
+const captureTargetWarning = document.querySelector("#capture-target-warning");
 const taskList = document.querySelector("#task-list");
 const instructionsToggle = document.querySelector("#instructions-toggle");
 const instructionsToggleLabel = document.querySelector("#instructions-toggle-label");
@@ -94,6 +96,26 @@ let isPreparing = false;
 let isUploading = false;
 let isAutoGainActive = false;
 let lastAutoGainTarget = 1;
+
+function getDisplayMediaDevices() {
+  const opener = window.opener;
+  if (opener && !opener.closed) {
+    try {
+      if (opener.location.origin === window.location.origin) {
+        const openerMediaDevices = opener.navigator.mediaDevices;
+        if (openerMediaDevices?.getDisplayMedia) {
+          return openerMediaDevices;
+        }
+      }
+    } catch (error) {
+      if (error?.name !== "SecurityError") {
+        throw error;
+      }
+    }
+  }
+
+  return navigator.mediaDevices;
+}
 
 function updateTargetUrl(targetUrl) {
   targetFrame.dataset.targetUrl = targetUrl;
@@ -195,10 +217,11 @@ previewHelpCloseButton.addEventListener("click", () => {
 openWidgetButton.addEventListener("click", () => {
   const widgetUrl = new URL(window.location.href);
   widgetUrl.searchParams.set("view", "widget");
+  // Keep the opener so widget recording can request capture through the main page.
   window.open(
     widgetUrl.href,
     "_blank",
-    "popup=yes,width=420,height=760,resizable=yes,scrollbars=yes,noopener,noreferrer",
+    "popup=yes,width=420,height=760,resizable=yes,scrollbars=yes",
   );
 });
 
@@ -236,11 +259,19 @@ function updateRecordingControls() {
   const isMissingTesterName = !testerNameInput.value.trim();
   const isNameLocked = isPreparing || isRecording || isStopping || isUploading;
   testerNameInput.disabled = isNameLocked;
+  captureTargetSelect.disabled = isNameLocked;
   recordButton.disabled = isPreparing || isStopping || isUploading;
   recordButton.classList.toggle(
     "is-name-required",
     !isRecording && isMissingTesterName,
   );
+}
+
+function updateCaptureTargetWarning() {
+  captureTargetWarning.textContent =
+    captureTargetSelect.value === "screen"
+      ? "Dans le sélecteur de partage, choisissez l’écran complet. Ne sélectionnez pas la fenêtre flottante elle-même."
+      : "Dans le sélecteur de partage, choisissez la fenêtre ou l’onglet du site testé. Ne sélectionnez pas la fenêtre flottante elle-même.";
 }
 
 function clearTesterNameError() {
@@ -458,7 +489,7 @@ function setRecordingState(isRecording) {
   timerStatus.textContent = isRecording ? "Enregistrement en cours" : "Prêt à enregistrer";
   captureHint.textContent = isRecording
     ? "Capture de l’écran et du micro en cours."
-    : "Dans la boîte de dialogue, sélectionnez l’onglet de test ou votre écran.";
+    : "La capture vise 1280 × 720 à 24 images/s.";
   updateRecordingControls();
 }
 
@@ -766,12 +797,14 @@ async function startRecording() {
   syncStatus.textContent = "Préparation de la session…";
   recordButton.disabled = true;
   testerNameInput.disabled = true;
+  captureTargetSelect.disabled = true;
   recordButtonLabel.textContent = "Préparation écran + micro…";
 
   try {
     sessionId = createSessionId();
+    const displayMediaDevices = getDisplayMediaDevices();
     if (
-      !navigator.mediaDevices?.getDisplayMedia ||
+      !displayMediaDevices?.getDisplayMedia ||
       !navigator.mediaDevices?.getUserMedia
     ) {
       throw new Error(
@@ -783,13 +816,19 @@ async function startRecording() {
       throw new Error("L’enregistrement vidéo n’est pas pris en charge par ce navigateur.");
     }
 
-    /** @type {DisplayMediaStreamOptions & { preferCurrentTab: boolean }} */
+    const isFullScreenTarget = captureTargetSelect.value === "screen";
+    /** @type {DisplayMediaStreamOptions & { monitorTypeSurfaces: "include" | "exclude" }} */
     const displayOptions = {
-      video: true,
+      video: {
+        displaySurface: isFullScreenTarget ? "monitor" : "browser",
+        frameRate: { ideal: 24, max: 30 },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
       audio: false,
-      preferCurrentTab: true,
+      monitorTypeSurfaces: isFullScreenTarget ? "include" : "exclude",
     };
-    screenStream = await navigator.mediaDevices.getDisplayMedia(displayOptions);
+    screenStream = await displayMediaDevices.getDisplayMedia(displayOptions);
     microphoneStream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: false,
@@ -944,6 +983,9 @@ testerNameInput.addEventListener("input", () => {
   }
   updateRecordingControls();
 });
+
+captureTargetSelect.addEventListener("change", updateCaptureTargetWarning);
+updateCaptureTargetWarning();
 
 downloadLocalButton.addEventListener("click", () => {
   if (!localFallbackBlob || !localFallbackFilename) {

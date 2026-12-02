@@ -83,11 +83,12 @@
         <section class="admin-card assembly-card" aria-labelledby="assembly-heading">
           <div class="card-heading">
             <p class="admin-eyebrow">Traitement vidéo</p>
-            <h2 id="assembly-heading">Assembler en WebM</h2>
+            <h2 id="assembly-heading">Assembler en MP4 H.264</h2>
           </div>
           <p class="card-description">
             Sélectionnez les morceaux WebM d’une session ou son dossier. Ils seront triés
-            naturellement puis assemblés sans ré-encodage dans un fichier WebM nommé d’après le testeur et l’horodatage.
+            naturellement puis ré-encodés en 1280 × 720 à 24 images/s dans un fichier MP4 nommé
+            d’après le testeur et l’horodatage.
           </p>
 
           <label for="webm-files">Sélectionner plusieurs fichiers WebM</label>
@@ -122,11 +123,11 @@
           </div>
           <ol class="assembly-file-list" id="assembly-file-list" aria-label="Morceaux détectés"></ol>
           <button class="primary-button assemble-button" id="assemble-button" type="button" disabled>
-            Assembler en WebM
+            Assembler en MP4 H.264
           </button>
           <progress class="assembly-progress" id="assembly-progress" max="1" value="0" hidden></progress>
           <p class="status-message" id="assembly-status" role="status" aria-live="polite"></p>
-          <p class="codec-note">Copie des flux audio et vidéo · conteneur WebM</p>
+          <p class="codec-note">H.264 · AAC · 1280 × 720 · 24 images/s · MP4</p>
         </section>
       </div>
     </main>

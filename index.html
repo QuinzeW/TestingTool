@@ -118,8 +118,19 @@
               </div>
               <span class="microphone-mode">Auto léger</span>
             </div>
+            <div class="capture-target-field">
+              <label for="capture-target">Cible d’enregistrement</label>
+              <select id="capture-target" name="captureTarget">
+                <option value="site">Fenêtre / onglet du site à tester</option>
+                <option value="screen">Écran complet</option>
+              </select>
+              <p class="capture-target-warning" id="capture-target-warning">
+                Dans le sélecteur de partage, choisissez le site testé. Ne sélectionnez pas la
+                fenêtre flottante elle-même.
+              </p>
+            </div>
             <p class="capture-hint" id="capture-hint">
-              Dans la boîte de dialogue, sélectionnez l’onglet de test ou votre écran.
+              La capture vise 1280 × 720 à 24 images/s.
             </p>
           </div>
 

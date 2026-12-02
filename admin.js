@@ -156,7 +156,7 @@ function renderAssemblyFiles() {
   } else if (!sessionName) {
     setMessage(
       assemblyStatus,
-      "Saisissez le nom du testeur et l’horodatage pour nommer le fichier WebM.",
+      "Saisissez le nom du testeur et l’horodatage pour nommer le fichier MP4.",
       true,
     );
   } else {
@@ -314,10 +314,11 @@ assembleButton.addEventListener("click", async () => {
   webmFolderInput.disabled = true;
   assemblyProgress.hidden = false;
   assemblyProgress.value = 0;
-  setMessage(assemblyStatus, "Préparation de l’assemblage WebM…");
+  setMessage(assemblyStatus, "Préparation de l’assemblage MP4 H.264…");
 
   try {
     const assembledVideo = await assembleWebmParts(selectedWebmParts, {
+      outputFilename: `${sessionName}.mp4`,
       onProgress: (progress) => {
         assemblyProgress.value = progress;
       },
@@ -326,10 +327,10 @@ assembleButton.addEventListener("click", async () => {
       },
     });
     assemblyProgress.value = 1;
-    downloadFile(assembledVideo, `${sessionName}.webm`);
-    setMessage(assemblyStatus, "Assemblage terminé. Le téléchargement du WebM a démarré.");
+    downloadFile(assembledVideo, `${sessionName}.mp4`);
+    setMessage(assemblyStatus, "Encodage terminé. Le téléchargement du MP4 H.264 a démarré.");
   } catch (error) {
-    console.error("Échec de l’assemblage des morceaux WebM.", error);
+    console.error("Échec de l’assemblage MP4 des morceaux WebM.", error);
     setMessage(
       assemblyStatus,
       `Échec de l’assemblage : ${error.message || "erreur inconnue"}`,

@@ -21,7 +21,10 @@ async function loadFfmpegModules() {
   return ffmpegModulesPromise;
 }
 
-export async function assembleWebmParts(files, { onProgress, onStatus } = {}) {
+export async function assembleWebmParts(
+  files,
+  { onProgress, onStatus, outputFilename = "session-assembled.mp4" } = {},
+) {
   const orderedFiles = [...files].sort((first, second) =>
     first.name.localeCompare(second.name, undefined, {
       numeric: true,
@@ -56,26 +59,42 @@ export async function assembleWebmParts(files, { onProgress, onStatus } = {}) {
       inputNames.push(inputName);
     }
 
-    onStatus?.("Assemblage de la vidéo WebM…");
+    onStatus?.("Ré-encodage de la vidéo en MP4 H.264/AAC…");
     const exitCode = await ffmpeg.exec([
       "-f",
       "webm",
       "-i",
       `concat:${inputNames.join("|")}`,
-      "-c",
-      "copy",
-      "session-assembled.webm",
+      "-vf",
+      "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=24",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "veryfast",
+      "-crf",
+      "23",
+      "-pix_fmt",
+      "yuv420p",
+      "-threads",
+      "1",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
+      "-movflags",
+      "+faststart",
+      outputFilename,
     ]);
     if (exitCode !== 0) {
       throw new Error(`FFmpeg a terminé avec le code ${exitCode}.`);
     }
 
-    const output = await ffmpeg.readFile("session-assembled.webm");
+    const output = await ffmpeg.readFile(outputFilename);
     if (!(output instanceof Uint8Array)) {
       throw new Error("FFmpeg n’a pas généré de fichier vidéo lisible.");
     }
 
-    return new Blob([output], { type: "video/webm" });
+    return new Blob([output], { type: "video/mp4" });
   } finally {
     ffmpeg.terminate();
   }
