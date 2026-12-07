@@ -87,9 +87,11 @@
           </div>
           <p class="card-description">
             Sélectionnez un fichier WebM à convertir, plusieurs fichiers à assembler ou un
-            dossier de session. Les fichiers seront triés naturellement puis ré-encodés en
-            1280 × 720 à 24 images/s, avec des bandes noires pour conserver les proportions.
-            Le MP4 est compressé en H.264 (CRF 28) et AAC (96 kbit/s).
+            dossier de session. Les fichiers seront triés naturellement puis convertis
+            séparément en 1280 × 720 à 24 images/s, avec des bandes noires pour conserver
+            les proportions. Le MP4 est compressé en H.264 (CRF 28) et AAC (96 kbit/s).
+            Un morceau irrécupérable est ignoré et signalé dans les journaux; les autres
+            morceaux sont assemblés.
           </p>
 
           <label for="webm-files">Sélectionner un ou plusieurs fichiers WebM</label>

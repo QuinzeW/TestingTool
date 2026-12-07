@@ -179,61 +179,6 @@ button:focus-visible {
   gap: 6px;
 }
 
-.microphone-select-field label {
-  padding: 0;
-  color: #455168;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.microphone-select-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.microphone-select-field select {
-  width: 100%;
-  min-height: 36px;
-  padding: 7px 9px;
-  border: 1px solid #dce2ea;
-  border-radius: 9px;
-  color: #455168;
-  background: #fff;
-  font: inherit;
-  font-size: 11px;
-}
-
-.microphone-select-field select:focus-visible {
-  outline: 3px solid #8ab3ef;
-  outline-offset: 2px;
-}
-
-.microphone-select-field select:disabled {
-  color: #79869a;
-  background: #f3f5f8;
-}
-
-.microphone-discovery-button {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  color: #3263a5;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  font-size: 10px;
-}
-
-.microphone-discovery-button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-
-.microphone-discovery-button[hidden] {
-  display: none;
-}
-
 .tester-field label {
   color: #455168;
   font-size: 12px;
@@ -275,6 +220,70 @@ button:focus-visible {
   color: #b03b3b;
   font-size: 12px;
   line-height: 1.45;
+}
+
+.microphone-choice-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.microphone-choice-field[hidden] {
+  display: none;
+}
+
+.microphone-choice-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.microphone-choice-field label {
+  color: #455168;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.microphone-choice-field select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dce2ea;
+  border-radius: 9px;
+  color: #242d3d;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.microphone-choice-field select:focus-visible {
+  outline: 3px solid #8ab3ef;
+  outline-offset: 2px;
+}
+
+.microphone-choice-field select:disabled {
+  color: #79869a;
+  background: #f3f5f8;
+}
+
+.microphone-discovery-button {
+  padding: 2px 0;
+  border: 0;
+  color: #3263a5;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.microphone-discovery-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.microphone-discovery-button[hidden] {
+  display: none;
 }
 
 .instructions-section {
@@ -405,6 +414,8 @@ button:focus-visible {
 .recorder-header {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   min-height: 64px;
   align-items: center;
   justify-content: space-between;
@@ -433,6 +444,9 @@ button:focus-visible {
 .recorder-header-actions {
   display: flex;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
@@ -488,14 +502,23 @@ button:focus-visible {
 
 .recorder-content {
   display: grid;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   grid-template-rows: minmax(0, 1fr) auto auto auto;
   gap: 12px;
   padding: 0 20px 20px;
 }
 
+.recorder-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .recording-status {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
@@ -529,6 +552,9 @@ button:focus-visible {
 
 .microphone-card {
   display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 64px;
   align-items: center;
   gap: 12px;
@@ -536,6 +562,10 @@ button:focus-visible {
   border: 1px solid #dce2ea;
   border-radius: 16px;
   background: #fff;
+}
+
+.microphone-card[hidden] {
+  display: none;
 }
 
 .microphone-icon {
@@ -569,6 +599,8 @@ button:focus-visible {
 
 .microphone-status {
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
   color: #455168;
   font-size: 12px;
   font-weight: 600;
@@ -576,39 +608,21 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.microphone-mode {
-  align-self: flex-start;
-  color: #8b97a9;
-  font-size: 10px;
-}
-
 .level-meter {
-  display: flex;
-  height: 10px;
-  align-items: center;
-  gap: 3px;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e9eef6;
 }
 
-.level-meter span {
-  width: 3px;
-  height: 3px;
-  border-radius: 3px;
-  background: #80a4dd;
-  transition: height 80ms ease;
-}
-
-.level-meter span:nth-child(2),
-.level-meter span:nth-child(6) {
-  height: 6px;
-}
-
-.level-meter span:nth-child(3),
-.level-meter span:nth-child(5) {
-  height: 9px;
-}
-
-.level-meter span:nth-child(4) {
-  height: 7px;
+.level-meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #4e79bc;
+  transition: width 80ms linear;
 }
 
 .recorder-footer {
@@ -627,6 +641,8 @@ button:focus-visible {
 .record-button {
   display: flex;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 48px;
   align-items: center;
   justify-content: center;

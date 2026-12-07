@@ -7,6 +7,10 @@ const ffmpegCoreUrl =
 
 let ffmpegModulesPromise;
 
+function getErrorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function loadFfmpegModules() {
   if (!ffmpegModulesPromise) {
     ffmpegModulesPromise = Promise.all([
@@ -37,14 +41,38 @@ export async function assembleWebmParts(
 
   const [{ FFmpeg }, { toBlobURL, fetchFile }] = await loadFfmpegModules();
   const ffmpeg = new FFmpeg();
+  const temporaryFiles = new Set();
+  let processedSegments = 0;
+  let isConcatenating = false;
   ffmpeg.on("progress", ({ progress }) => {
     if (Number.isFinite(progress)) {
-      onProgress?.(Math.max(0, Math.min(1, progress)));
+      const currentStageProgress = Math.max(0, Math.min(1, progress));
+      const totalStages = orderedFiles.length + 1;
+      const completedStages = isConcatenating ? orderedFiles.length : processedSegments;
+      onProgress?.(
+        Math.max(0, Math.min(1, (completedStages + currentStageProgress) / totalStages)),
+      );
     }
   });
   ffmpeg.on("log", ({ type, message }) => {
     onLog?.(`[${type}] ${message}`);
   });
+
+  async function removeTemporaryFile(filename) {
+    if (!temporaryFiles.has(filename)) {
+      return;
+    }
+
+    try {
+      await ffmpeg.deleteFile(filename);
+      temporaryFiles.delete(filename);
+      onLog?.(`Fichier temporaire supprimé : ${filename}`);
+    } catch (error) {
+      onLog?.(
+        `[AVERTISSEMENT] Impossible de supprimer ${filename} du système virtuel : ${getErrorMessage(error)}`,
+      );
+    }
+  }
 
   try {
     onStatus?.("Chargement du moteur FFmpeg…");
@@ -54,79 +82,129 @@ export async function assembleWebmParts(
       wasmURL: await toBlobURL(`${ffmpegCoreUrl}/ffmpeg-core.wasm`, "application/wasm"),
     });
 
-    const inputNames = [];
+    const successfulSegments = [];
+    const skippedSegments = [];
+    const videoFilter =
+      "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,fps=24";
+
     for (const [index, file] of orderedFiles.entries()) {
       const inputName = `part-${String(index).padStart(4, "0")}.webm`;
-      onStatus?.(`Chargement du morceau ${index + 1}/${orderedFiles.length}…`);
+      const segmentName = `seg-${String(index).padStart(4, "0")}.mp4`;
+      onStatus?.(`Conversion du morceau ${index + 1}/${orderedFiles.length}…`);
       onLog?.(
-        `Ordre naturel ${index + 1}/${orderedFiles.length} : ${file.name} → ${inputName}`,
+        `Ordre naturel ${index + 1}/${orderedFiles.length} : ${file.name} → ${inputName} → ${segmentName}`,
       );
-      const fileData = await fetchFile(file);
-      const fileSize = fileData.byteLength;
-      await ffmpeg.writeFile(inputName, fileData);
-      inputNames.push(inputName);
-      onLog?.(`Écrit dans le système virtuel : ${inputName} (${fileSize} octets)`);
+
+      try {
+        const fileData = await fetchFile(file);
+        temporaryFiles.add(inputName);
+        await ffmpeg.writeFile(inputName, fileData);
+        onLog?.(`Écrit dans le système virtuel : ${inputName} (${fileData.byteLength} octets)`);
+
+        const ffmpegArguments = [
+          "-err_detect",
+          "ignore_err",
+          "-i",
+          inputName,
+          "-vf",
+          videoFilter,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-crf",
+          "28",
+          "-pix_fmt",
+          "yuv420p",
+          "-threads",
+          "1",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "96k",
+          segmentName,
+        ];
+        onLog?.(`Commande FFmpeg pour ${file.name} : ffmpeg ${ffmpegArguments.join(" ")}`);
+        temporaryFiles.add(segmentName);
+        const exitCode = await ffmpeg.exec(ffmpegArguments);
+        if (exitCode !== 0) {
+          throw new Error(`FFmpeg a terminé avec le code ${exitCode}.`);
+        }
+
+        const virtualFiles = await ffmpeg.listDir("/");
+        if (!virtualFiles.some(({ name }) => name === segmentName)) {
+          throw new Error(`FFmpeg n’a pas créé le segment intermédiaire ${segmentName}.`);
+        }
+        const segment = await ffmpeg.readFile(segmentName);
+        if (!(segment instanceof Uint8Array) || segment.byteLength === 0) {
+          throw new Error(`Le segment intermédiaire ${segmentName} est vide ou illisible.`);
+        }
+
+        successfulSegments.push(segmentName);
+        onLog?.(`Morceau converti avec succès : ${file.name} → ${segmentName}`);
+      } catch (error) {
+        skippedSegments.push(file.name);
+        onLog?.(
+          `[ÉCHEC] Conversion complète de ${file.name} impossible; morceau ignoré : ${getErrorMessage(error)}`,
+        );
+        await removeTemporaryFile(segmentName);
+      } finally {
+        processedSegments = index + 1;
+        onProgress?.(processedSegments / (orderedFiles.length + 1));
+        await removeTemporaryFile(inputName);
+      }
     }
 
-    const virtualFiles = await ffmpeg.listDir("/");
-    const virtualFileNames = new Set(virtualFiles.map(({ name }) => name));
-    const missingFiles = inputNames.filter((inputName) => !virtualFileNames.has(inputName));
-    if (missingFiles.length > 0) {
-      throw new Error(
-        `Fichiers absents du système virtuel FFmpeg : ${missingFiles.join(", ")}.`,
-      );
+    if (successfulSegments.length === 0) {
+      throw new Error("Aucun morceau n’a pu être converti en MP4.");
     }
 
-    const concatList = inputNames.map((inputName) => `file '${inputName}'`).join("\n");
+    const concatList = successfulSegments.map((name) => `file '${name}'`).join("\n");
+    temporaryFiles.add("concat_list.txt");
     await ffmpeg.writeFile("concat_list.txt", new TextEncoder().encode(`${concatList}\n`));
-    const filesAfterConcatListWrite = await ffmpeg.listDir("/");
-    if (!filesAfterConcatListWrite.some(({ name }) => name === "concat_list.txt")) {
-      throw new Error("FFmpeg n’a pas écrit concat_list.txt dans son système virtuel.");
-    }
-    onLog?.(`Fichiers confirmés dans le système virtuel : ${inputNames.join(", ")}`);
+    onLog?.(`Segments intermédiaires retenus : ${successfulSegments.join(", ")}`);
     onLog?.(`Contenu de concat_list.txt :\n${concatList}`);
 
-    onStatus?.("Ré-encodage de la vidéo en MP4 H.264/AAC…");
-    const ffmpegArguments = [
+    onStatus?.(
+      skippedSegments.length > 0
+        ? `Assemblage de ${successfulSegments.length} morceaux convertis (${skippedSegments.length} ignoré${skippedSegments.length > 1 ? "s" : ""})…`
+        : "Assemblage des morceaux convertis…",
+    );
+    isConcatenating = true;
+    const concatArguments = [
       "-f",
       "concat",
       "-safe",
       "0",
       "-i",
       "concat_list.txt",
-      "-vf",
-      "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=black,fps=24",
-      "-c:v",
-      "libx264",
-      "-preset",
-      "veryfast",
-      "-crf",
-      "28",
-      "-pix_fmt",
-      "yuv420p",
-      "-threads",
-      "1",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "96k",
+      "-c",
+      "copy",
       "-movflags",
       "+faststart",
       outputFilename,
     ];
-    onLog?.(`Commande FFmpeg : ffmpeg ${ffmpegArguments.join(" ")}`);
-    const exitCode = await ffmpeg.exec(ffmpegArguments);
+    onLog?.(`Commande FFmpeg d’assemblage : ffmpeg ${concatArguments.join(" ")}`);
+    temporaryFiles.add(outputFilename);
+    const exitCode = await ffmpeg.exec(concatArguments);
     if (exitCode !== 0) {
-      throw new Error(`FFmpeg a terminé avec le code ${exitCode}.`);
+      throw new Error(`L’assemblage FFmpeg a terminé avec le code ${exitCode}.`);
     }
 
     const output = await ffmpeg.readFile(outputFilename);
-    if (!(output instanceof Uint8Array)) {
+    if (!(output instanceof Uint8Array) || output.byteLength === 0) {
       throw new Error("FFmpeg n’a pas généré de fichier vidéo lisible.");
     }
 
-    return new Blob([output], { type: "video/mp4" });
+    onProgress?.(1);
+    return {
+      blob: new Blob([output], { type: "video/mp4" }),
+      skippedSegments,
+    };
   } finally {
+    for (const filename of temporaryFiles) {
+      await removeTemporaryFile(filename);
+    }
     ffmpeg.terminate();
   }
 }

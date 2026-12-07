@@ -12,15 +12,26 @@ Les consignes, le nom du testeur et l’envoi des enregistrements se configurent
 chaînes). Le testeur doit saisir son nom avant de démarrer. La session reste en
 mémoire tant que la page n’est pas rechargée ou fermée ; le bouton permet de
 reprendre après un arrêt avec le même identifiant, horodatage et compteur de
-morceaux. L’enregistreur crée des morceaux WebM de 15 secondes ; chaque requête
+morceaux. L’enregistreur finalise chaque morceau WebM par un arrêt propre de
+l’instance MediaRecorder, puis redémarre immédiatement une instance sur le même
+flux de capture ; chaque morceau dure 60 secondes. Chaque requête
 multipart envoie uniquement le morceau concerné, strictement dans l’ordre, à
 `VITE_UPLOAD_ENDPOINT` (ou au `workerUrl` de configuration en mode statique).
 Le compteur de durée cumule les segments enregistrés sans inclure les pauses.
+Les morceaux sont envoyés séquentiellement avec quatre tentatives au plus
+(délais de 2, 4 et 8 secondes). Les erreurs réseau sont journalisées avec
+l’identifiant de session, l’index du morceau et son nom pour permettre de
+distinguer une coupure réelle d’une réponse interrompue après réception. Si le
+navigateur bloque la réponse pour des raisons CORS, un envoi de secours opaque
+est effectué une fois ; le résultat opaque est journalisé dans la console sans
+afficher de fausse erreur, et aucun autre renvoi automatique n’est fait pour ce
+morceau. Le Worker déduplique les requêtes reçues à partir du nom du morceau
+dans le dossier de session. Pour lire les confirmations normalement, son
+origine doit être autorisée dans `ALLOWED_ORIGINS`.
 Les champs comprennent `filename`, `partFilename`, `testerName`, `timestamp`,
-`sessionId`, `chunkIndex`, `isFinal` et `file`. Chaque morceau est envoyé une
-seule fois afin d’éviter la création de doublons si la réponse du Worker est
-ambiguë. Les transferts continuent en arrière-plan après l’arrêt et ne bloquent
-pas la reprise. Les vidéos sont envoyées vers Google Drive via le Worker
+`sessionId`, `chunkIndex`, `isFinal` et `file`. Les transferts continuent en
+arrière-plan après l’arrêt et ne bloquent pas la reprise. Les vidéos sont
+envoyées vers Google Drive via le Worker
 configuré ; aucun fichier WebM n’est téléchargé localement après l’arrêt. En cas
 d’échec, l’erreur est affichée et il faut vérifier Drive avant tout nouvel envoi.
 Les cases des consignes restent locales au navigateur.
@@ -28,17 +39,22 @@ Les cases des consignes restent locales au navigateur.
 ## Lancer l’application
 
 Servez le dossier en HTTPS ou sur `localhost`, puis ouvrez `index.html`.
-Autorisez le partage d’écran et l’accès au microphone lorsque le navigateur le
-demande. Si aucun micro n’apparaît dans la liste, cliquez sur « Détecter les
-microphones » et autorisez son accès dans le navigateur. Arrêtez l’enregistrement
+Choisissez d’abord un microphone dans le sélecteur « Micro* » ; si le navigateur
+ne révèle pas tous les périphériques, utilisez « Afficher les micros » et
+autorisez l’accès. Cliquez ensuite sur « Lancer l’enregistrement » et
+choisissez un écran entier, une fenêtre ou un onglet dans le sélecteur natif du
+navigateur. À l’arrêt, le flux du microphone est libéré, mais son choix est
+mémorisé et réutilisé à la reprise ; l’écran reste partagé tant que le partage
+natif est actif. Un rechargement de la page demande à nouveau les choix.
+Arrêtez l’enregistrement
 avec le bouton ou depuis l’interface native de partage d’écran ; les morceaux
 WebM sont envoyés vers Google Drive via le Worker configuré. Le bouton
 « Reprendre l’enregistrement » continue la même session tant que cette page reste
-ouverte. À chaque démarrage ou reprise, le sélecteur natif s’ouvre :
-choisissez l’onglet, la fenêtre ou l’écran complet à capturer ; ne partagez pas
-la fenêtre flottante elle-même. Pendant la pause, les flux précédents restent
-actifs jusqu’à ce qu’une nouvelle cible soit choisie ; ils sont libérés à la
-fermeture ou au rechargement de la page. La capture demande idéalement
+ouverte. Si le partage d’écran a été arrêté, le sélecteur natif s’ouvre à la
+reprise : choisissez l’onglet, la fenêtre ou l’écran complet à capturer ; ne
+partagez pas la fenêtre flottante elle-même. Pendant la pause, seul le flux
+d’écran reste actif ; les flux sont libérés à la fermeture ou au rechargement de
+la page. La capture demande idéalement
 1280 × 720 à 24 images/s (30 maximum). Depuis la fenêtre flottante, le sélecteur
 de partage est demandé par la fenêtre principale. En cas d’échec de l’envoi,
 l’erreur est affichée.
@@ -71,16 +87,19 @@ Les morceaux transmis sont nommés
 `<testeur>_YYYY-MM-DD_HH-mm-ss_part-0000.webm`,
 `<testeur>_YYYY-MM-DD_HH-mm-ss_part-0001.webm`, etc. Dans l’admin, sélectionnez
 un fichier WebM à convertir, plusieurs fichiers WebM à assembler ou un dossier
-de session ; l’ordre naturel des noms est utilisé. Les fichiers sont ré-encodés
-en MP4 H.264/AAC, normalisé en 1280 × 720 à 24 images/s. Le redimensionnement
-conserve les proportions, ajoute des bandes noires au besoin et la cadence
-constante absorbe les changements de dimensions pendant la capture. Le nom de
-sortie est déduit du fichier ou dossier sélectionné ; il peut être ajusté dans le
-champ prévu à cet effet.
+de session ; l’ordre naturel des noms est utilisé. Chaque WebM est ré-encodé
+séparément en MP4 H.264/AAC, normalisé en 1280 × 720 à 24 images/s. Le
+redimensionnement conserve les proportions, ajoute des bandes noires au besoin
+et la cadence constante absorbe les changements de dimensions pendant la capture.
+Les erreurs ponctuelles de décodage sont ignorées lorsque possible ; un morceau
+qui ne peut pas être converti est journalisé puis ignoré, tandis que les autres
+sont assemblés. Le nom de sortie est déduit du fichier ou dossier sélectionné ;
+il peut être ajusté dans le champ prévu à cet effet.
 Le moteur FFmpeg WebAssembly et ses utilitaires sont chargés à la demande depuis
 jsDelivr ; une connexion Internet est donc requise pour l’assemblage. La sortie
 est nommée `<testeur>_YYYY-MM-DD_HH-mm-ss.mp4`, avec `libx264 -crf 28`, audio
 AAC à `96k` et `-movflags +faststart`.
 L’admin affiche les journaux FFmpeg pendant l’assemblage ; les fichiers écrits
-dans son système virtuel et leur ordre dans `concat_list.txt` y sont également
-indiqués pour faciliter le diagnostic.
+dans son système virtuel, les morceaux ignorés et l’ordre des segments dans
+`concat_list.txt` y sont également indiqués pour faciliter le diagnostic. Les
+WebM et MP4 intermédiaires sont supprimés du système virtuel après l’assemblage.

@@ -131,18 +131,21 @@
                 Vous devez indiquer votre nom pour démarrer l'enregistrement
               </p>
             </div>
-            <div class="microphone-select-field">
+            <div class="microphone-choice-field" id="microphone-choice-field">
+              <div class="microphone-choice-heading">
+                <label for="microphone-device">Micro*</label>
+                <button
+                  class="microphone-discovery-button"
+                  id="discover-microphones-button"
+                  type="button"
+                  hidden
+                >
+                  Afficher les micros
+                </button>
+              </div>
               <select id="microphone-device" name="microphoneDevice" required>
                 <option value="">Choisissez un micro</option>
               </select>
-              <button
-                class="microphone-discovery-button"
-                id="discover-microphones-button"
-                type="button"
-                hidden
-              >
-                Détecter les microphones
-              </button>
             </div>
             <button
               class="record-button"
@@ -152,7 +155,7 @@
               disabled
             >
               <span class="record-indicator" aria-hidden="true"></span>
-              <span id="record-button-label">Démarrer l’enregistrement</span>
+              <span id="record-button-label">Lancer l’enregistrement</span>
             </button>
           </div>
 
@@ -164,7 +167,7 @@
               <p class="timer-status" id="timer-status" aria-live="polite" hidden></p>
             </div>
 
-            <div class="microphone-card">
+            <div class="microphone-card" hidden>
               <div class="microphone-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                   <rect x="9" y="3" width="6" height="12" rx="3" />
@@ -172,13 +175,19 @@
                 </svg>
               </div>
               <div class="microphone-info">
-                <span class="microphone-status" id="microphone-status">Micro prêt</span>
-                <div class="level-meter" id="level-meter" aria-hidden="true">
-                  <span></span><span></span><span></span><span></span><span></span
-                  ><span></span><span></span>
+                <span class="microphone-status" id="microphone-status">Micro non sélectionné</span>
+                <div
+                  class="level-meter"
+                  id="level-meter"
+                  role="meter"
+                  aria-label="Niveau sonore du microphone"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="0"
+                >
+                  <span class="level-meter-fill" id="level-meter-fill" aria-hidden="true"></span>
                 </div>
               </div>
-              <span class="microphone-mode">Auto léger</span>
             </div>
           </div>
         </div>

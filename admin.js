@@ -322,7 +322,7 @@ assembleButton.addEventListener("click", async () => {
   setMessage(assemblyStatus, "Préparation de la conversion MP4 H.264…");
 
   try {
-    const assembledVideo = await assembleWebmParts(selectedWebmFiles, {
+    const { blob: assembledVideo, skippedSegments } = await assembleWebmParts(selectedWebmFiles, {
       outputFilename: `${sessionName}.mp4`,
       onProgress: (progress) => {
         assemblyProgress.value = progress;
@@ -338,7 +338,12 @@ assembleButton.addEventListener("click", async () => {
     });
     assemblyProgress.value = 1;
     downloadFile(assembledVideo, `${sessionName}.mp4`);
-    setMessage(assemblyStatus, "Encodage terminé. Le téléchargement du MP4 H.264 a démarré.");
+    setMessage(
+      assemblyStatus,
+      skippedSegments.length > 0
+        ? `Assemblage terminé avec ${skippedSegments.length} morceau${skippedSegments.length > 1 ? "s" : ""} ignoré${skippedSegments.length > 1 ? "s" : ""}. Consultez les journaux. Le téléchargement du MP4 H.264 a démarré.`
+        : "Encodage terminé. Le téléchargement du MP4 H.264 a démarré.",
+    );
   } catch (error) {
     console.error("Échec de la conversion des fichiers WebM en MP4.", error);
     setMessage(
