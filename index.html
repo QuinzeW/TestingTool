@@ -20,16 +20,6 @@
             title="Site à tester"
             referrerpolicy="strict-origin-when-cross-origin"
           ></iframe>
-          <div class="preview-actions">
-            <button
-              class="preview-action-button"
-              id="preview-help-button"
-              type="button"
-              disabled
-            >
-              Le site ne s’affiche pas ?
-            </button>
-          </div>
           <div class="preview-placeholder" id="preview-placeholder" aria-live="polite">
             <div class="preview-mark" aria-hidden="true">
               <span></span>
@@ -88,6 +78,30 @@
                 <path d="m6 3 5 5-5 5" />
               </svg>
             </button>
+            <div
+              class="collapsed-recording-status"
+              role="group"
+              aria-label="Enregistrement en cours"
+            >
+              <span class="collapsed-recording-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="9" y="3" width="6" height="12" rx="3" />
+                  <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4m-3 0h6" />
+                </svg>
+                <span class="collapsed-record-dot"></span>
+              </span>
+              <output class="collapsed-recording-time">00:00</output>
+              <div
+                class="collapsed-recording-meter"
+                role="meter"
+                aria-label="Niveau sonore du microphone"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <span class="collapsed-recording-meter-fill" aria-hidden="true"></span>
+              </div>
+            </div>
           </div>
         </header>
 
@@ -96,17 +110,15 @@
             <header class="instructions-header">
               <h2>Consignes</h2>
               <button
-                class="instructions-toggle"
-                id="instructions-toggle"
+                class="instructions-help-link"
+                id="preview-help-button"
                 type="button"
-                aria-expanded="true"
-                aria-controls="instructions-content"
-                hidden
+                disabled
               >
-                <span id="instructions-toggle-label">Replier</span>
+                Le site ne s’affiche pas ?
               </button>
             </header>
-            <div id="instructions-content">
+            <div>
               <ul class="task-list" id="task-list" aria-label="Liste des consignes">
                 <li>Chargement des consignes…</li>
               </ul>
@@ -191,6 +203,54 @@
             </div>
           </div>
         </div>
+
+        <section class="widget-open-notice" aria-live="polite">
+          <button
+            class="collapse-button widget-notice-collapse-button"
+            id="widget-notice-collapse-button"
+            type="button"
+            aria-expanded="true"
+            aria-controls="recorder-content"
+          >
+            <span class="collapse-label">Replier</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" />
+            </svg>
+          </button>
+          <div
+            class="collapsed-recording-status"
+            role="group"
+            aria-label="Enregistrement en cours"
+          >
+            <span class="collapsed-recording-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <rect x="9" y="3" width="6" height="12" rx="3" />
+                <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v4m-3 0h6" />
+              </svg>
+              <span class="collapsed-record-dot"></span>
+            </span>
+            <output class="collapsed-recording-time">00:00</output>
+            <div
+              class="collapsed-recording-meter"
+              role="meter"
+              aria-label="Niveau sonore du microphone"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <span class="collapsed-recording-meter-fill" aria-hidden="true"></span>
+            </div>
+          </div>
+          <p>Le widget d’enregistrement est actif dans la fenêtre flottante.</p>
+          <div class="widget-open-notice-actions">
+            <button class="preview-action-button" id="focus-widget-button" type="button">
+              Ramener au premier plan
+            </button>
+            <button class="preview-action-button" id="close-widget-button" type="button">
+              Fermer et revenir ici
+            </button>
+          </div>
+        </section>
       </aside>
     </main>
   </body>

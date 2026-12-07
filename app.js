@@ -15,14 +15,26 @@ if (isWidgetMode) {
 const recordButton = document.querySelector("#record-button");
 const recordButtonLabel = document.querySelector("#record-button-label");
 const collapseButton = document.querySelector("#collapse-button");
+const widgetNoticeCollapseButton = document.querySelector("#widget-notice-collapse-button");
 const widgetOpenSiteButton = document.querySelector("#widget-open-site-button");
 const openWidgetButton = document.querySelector("#open-widget-button");
+const focusWidgetButton = document.querySelector("#focus-widget-button");
+const closeWidgetButton = document.querySelector("#close-widget-button");
 const previewHelpButton = document.querySelector("#preview-help-button");
 const previewHelpDialog = document.querySelector("#preview-help-dialog");
 const previewHelpLink = document.querySelector("#preview-help-link");
 const previewHelpCloseButton = document.querySelector("#preview-help-close");
 const timerOutput = document.querySelector("#timer");
 const timerStatus = document.querySelector("#timer-status");
+const collapsedRecordingTimes = [
+  ...document.querySelectorAll(".collapsed-recording-time"),
+];
+const collapsedRecordingMeterFills = [
+  ...document.querySelectorAll(".collapsed-recording-meter-fill"),
+];
+const collapsedRecordingMeters = [
+  ...document.querySelectorAll(".collapsed-recording-meter"),
+];
 const microphoneStatus = document.querySelector("#microphone-status");
 const microphoneCard = document.querySelector(".microphone-card");
 const errorMessage = document.querySelector("#error-message");
@@ -36,9 +48,6 @@ const microphoneChoiceField = document.querySelector("#microphone-choice-field")
 const microphoneSelect = document.querySelector("#microphone-device");
 const discoverMicrophonesButton = document.querySelector("#discover-microphones-button");
 const taskList = document.querySelector("#task-list");
-const instructionsToggle = document.querySelector("#instructions-toggle");
-const instructionsToggleLabel = document.querySelector("#instructions-toggle-label");
-const instructionsContent = document.querySelector("#instructions-content");
 
 const viteUploadEndpoint = import.meta.env?.VITE_UPLOAD_ENDPOINT;
 const chunkIntervalMilliseconds = 60_000;
@@ -96,25 +105,195 @@ let isDiscoveringMicrophones = false;
 let hasStartedRecordingSession = false;
 let isAutoGainActive = false;
 let lastAutoGainTarget = 1;
+let widgetWindow;
+let widgetWindowPollInterval;
 
-function getDisplayMediaDevices() {
-  const opener = window.opener;
-  if (opener && !opener.closed) {
-    try {
-      if (opener.location.origin === window.location.origin) {
-        const openerMediaDevices = opener.navigator.mediaDevices;
-        if (openerMediaDevices?.getDisplayMedia) {
-          return openerMediaDevices;
-        }
-      }
-    } catch (error) {
-      if (error?.name !== "SecurityError") {
-        throw error;
-      }
-    }
+function postWidgetMessage(message) {
+  if (!isWidgetMode || !window.opener || window.opener.closed) {
+    return;
   }
 
-  return navigator.mediaDevices;
+  window.opener.postMessage(message, window.location.origin);
+}
+
+function getRecordingStateSnapshot() {
+  return {
+    type: "widget-state",
+    recording: recorder.classList.contains("is-recording"),
+    preparing: isPreparing,
+    stopping: isStopping,
+    timer: timerOutput.textContent,
+    timerStatus: timerStatus.textContent,
+    timerStatusHidden: timerStatus.hidden,
+    recordButtonLabel: recordButtonLabel.textContent,
+    recordButtonDisabled: recordButton.disabled,
+    recordButtonNameRequired: recordButton.classList.contains("is-name-required"),
+    recordButtonPressed: recordButton.getAttribute("aria-pressed"),
+    microphoneCardHidden: microphoneCard.hidden,
+    microphoneStatus: microphoneStatus.textContent,
+    microphoneLevel: levelMeter.getAttribute("aria-valuenow"),
+    microphoneChoiceHidden: microphoneChoiceField.hidden,
+    microphoneSelectDisabled: microphoneSelect.disabled,
+    microphoneSelectValue: microphoneSelect.value,
+    microphoneOptions: [...microphoneSelect.options].map(({ value, textContent }) => ({
+      value,
+      label: textContent,
+    })),
+    discoverButtonHidden: discoverMicrophonesButton.hidden,
+    discoverButtonDisabled: discoverMicrophonesButton.disabled,
+    testerName: testerNameInput.value,
+    testerNameDisabled: testerNameInput.disabled,
+    testerNameErrorHidden: testerNameError.hidden,
+    meterWidth: meterFill.style.width,
+    error: errorMessage.textContent,
+    errorHidden: errorMessage.hidden,
+    openSiteDisabled: widgetOpenSiteButton.disabled,
+    targetUrl: targetFrame.dataset.targetUrl || "",
+  };
+}
+
+function syncWidgetState() {
+  if (isWidgetMode) {
+    return;
+  }
+
+  if (!widgetWindow || widgetWindow.closed) {
+    return;
+  }
+
+  widgetWindow.postMessage(getRecordingStateSnapshot(), window.location.origin);
+}
+
+function renderWidgetState(state) {
+  if (!isWidgetMode) {
+    return;
+  }
+
+  const optionsSignature = JSON.stringify(state.microphoneOptions);
+  if (optionsSignature !== lastWidgetMicrophoneOptionsSignature) {
+    microphoneSelect.replaceChildren(
+      ...state.microphoneOptions.map(({ value, label }) => new Option(label, value)),
+    );
+    lastWidgetMicrophoneOptionsSignature = optionsSignature;
+  }
+
+  if (testerNameInput.value !== state.testerName) {
+    testerNameInput.value = state.testerName;
+  }
+  if (microphoneSelect.value !== state.microphoneSelectValue) {
+    microphoneSelect.value = state.microphoneSelectValue;
+  }
+
+  recorder.classList.toggle("is-recording", state.recording);
+  recordButton.classList.toggle("is-recording", state.recording);
+  recordButtonLabel.textContent = state.recordButtonLabel;
+  recordButton.disabled = state.recordButtonDisabled;
+  recordButton.classList.toggle("is-name-required", state.recordButtonNameRequired);
+  recordButton.setAttribute("aria-pressed", state.recordButtonPressed);
+  timerOutput.textContent = state.timer;
+  timerStatus.textContent = state.timerStatus;
+  timerStatus.hidden = state.timerStatusHidden;
+  microphoneCard.hidden = state.microphoneCardHidden;
+  microphoneStatus.textContent = state.microphoneStatus;
+  levelMeter.setAttribute("aria-valuenow", state.microphoneLevel || "0");
+  meterFill.style.width = state.meterWidth;
+  microphoneChoiceField.hidden = state.microphoneChoiceHidden;
+  microphoneSelect.disabled = state.microphoneSelectDisabled;
+  discoverMicrophonesButton.hidden = state.discoverButtonHidden;
+  discoverMicrophonesButton.disabled = state.discoverButtonDisabled;
+  testerNameInput.disabled = state.testerNameDisabled;
+  testerNameError.hidden = state.testerNameErrorHidden;
+  errorMessage.textContent = state.error;
+  errorMessage.hidden = state.errorHidden;
+  widgetOpenSiteButton.disabled = state.openSiteDisabled;
+  targetFrame.dataset.targetUrl = state.targetUrl;
+  previewHelpButton.disabled = !state.targetUrl;
+  if (state.targetUrl) {
+    previewHelpLink.href = state.targetUrl;
+    previewHelpLink.textContent = state.targetUrl;
+  }
+}
+
+let lastWidgetMicrophoneOptionsSignature = "";
+
+function handleWidgetMessage(event) {
+  if (event.origin !== window.location.origin || event.source !== widgetWindow) {
+    return;
+  }
+
+  const { data } = event;
+  if (!data || typeof data !== "object") {
+    return;
+  }
+
+  if (data.type === "widget-ready") {
+    appShell.classList.add("is-widget-open");
+    syncWidgetState();
+    return;
+  }
+
+  if (data.type === "widget-closing") {
+    appShell.classList.remove("is-widget-open");
+    return;
+  }
+
+  if (data.type !== "widget-command") {
+    return;
+  }
+
+  if (data.command === "update-inputs") {
+    clearError();
+    if (typeof data.testerName === "string" && !testerNameInput.disabled) {
+      testerNameInput.value = data.testerName;
+      if (data.testerName.trim()) {
+        clearTesterNameError();
+      }
+    }
+    if (
+      typeof data.microphoneId === "string" &&
+      !microphoneSelect.disabled &&
+      [...microphoneSelect.options].some(({ value }) => value === data.microphoneId)
+    ) {
+      microphoneSelect.value = data.microphoneId;
+    }
+    updateRecordingControls();
+  } else if (data.command === "toggle-recording") {
+    if (mediaRecorder?.state === "recording" || isRotatingRecorder) {
+      stopRecording();
+      return;
+    }
+
+    if (typeof data.testerName === "string" && !sessionId) {
+      testerNameInput.value = data.testerName;
+    }
+    if (
+      typeof data.microphoneId === "string" &&
+      [...microphoneSelect.options].some(({ value }) => value === data.microphoneId)
+    ) {
+      microphoneSelect.value = data.microphoneId;
+    }
+    void startRecording();
+  } else if (data.command === "discover-microphones") {
+    void discoverMicrophones();
+  }
+}
+
+function restoreMainRecorderDisplay() {
+  appShell.classList.remove("is-widget-open");
+}
+
+function checkWidgetWindow() {
+  if (!widgetWindow?.closed) {
+    return;
+  }
+
+  if (widgetWindowPollInterval) {
+    window.clearInterval(widgetWindowPollInterval);
+    widgetWindowPollInterval = undefined;
+  }
+  widgetWindow = undefined;
+  restoreMainRecorderDisplay();
+  updateRecordingControls();
 }
 
 function updateTargetUrl(targetUrl) {
@@ -126,6 +305,7 @@ function updateTargetUrl(targetUrl) {
   if (!isWidgetMode) {
     targetFrame.src = targetUrl;
   }
+  syncWidgetState();
 }
 
 function openTargetSite() {
@@ -213,14 +393,57 @@ previewHelpCloseButton.addEventListener("click", () => {
 });
 
 openWidgetButton.addEventListener("click", () => {
+  if (widgetWindow && !widgetWindow.closed) {
+    widgetWindow.focus();
+    return;
+  }
+
   const widgetUrl = new URL(window.location.href);
   widgetUrl.searchParams.set("view", "widget");
-  // Keep the opener so widget recording can request capture through the main page.
-  window.open(
+  widgetWindow = window.open(
     widgetUrl.href,
     "_blank",
     "popup=yes,width=420,height=760,resizable=yes,scrollbars=yes",
   );
+  if (!widgetWindow) {
+    showError("Le navigateur a bloqué l’ouverture de la fenêtre flottante.");
+    return;
+  }
+
+  appShell.classList.add("is-widget-open");
+  syncWidgetState();
+  widgetWindowPollInterval = window.setInterval(checkWidgetWindow, 300);
+});
+
+focusWidgetButton.addEventListener("click", () => {
+  if (widgetWindow && !widgetWindow.closed) {
+    widgetWindow.focus();
+  } else {
+    checkWidgetWindow();
+  }
+});
+
+closeWidgetButton.addEventListener("click", () => {
+  if (widgetWindow && !widgetWindow.closed) {
+    widgetWindow.close();
+  } else {
+    checkWidgetWindow();
+  }
+});
+
+window.addEventListener("message", (event) => {
+  if (isWidgetMode) {
+    if (
+      event.origin === window.location.origin &&
+      event.source === window.opener &&
+      event.data?.type === "widget-state"
+    ) {
+      renderWidgetState(event.data);
+    }
+    return;
+  }
+
+  handleWidgetMessage(event);
 });
 
 function sanitizeTesterName(name) {
@@ -346,6 +569,7 @@ function updateRecordingControls() {
     "is-name-required",
     !isRecording && isMissingTesterName,
   );
+  syncWidgetState();
 }
 
 function clearTesterNameError() {
@@ -361,16 +585,35 @@ function formatTime(seconds) {
 
 function setElapsedTime(seconds) {
   timerOutput.textContent = formatTime(seconds);
+  updateCollapsedRecordingStatus();
+  syncWidgetState();
+}
+
+function updateCollapsedRecordingStatus() {
+  const timer = timerOutput.textContent;
+  const meterWidth = meterFill.style.width || "0%";
+  const meterLevel = levelMeter.getAttribute("aria-valuenow") || "0";
+  collapsedRecordingTimes.forEach((element) => {
+    element.textContent = timer;
+  });
+  collapsedRecordingMeterFills.forEach((element) => {
+    element.style.width = meterWidth;
+  });
+  collapsedRecordingMeters.forEach((element) => {
+    element.setAttribute("aria-valuenow", meterLevel);
+  });
 }
 
 function showError(message) {
   errorMessage.textContent = message;
   errorMessage.hidden = false;
+  syncWidgetState();
 }
 
 function clearError() {
   errorMessage.textContent = "";
   errorMessage.hidden = true;
+  syncWidgetState();
 }
 
 function stopMeterUpdates() {
@@ -383,6 +626,7 @@ function stopMeterUpdates() {
 function resetMeterDisplay() {
   meterFill.style.width = "0%";
   levelMeter.setAttribute("aria-valuenow", "0");
+  updateCollapsedRecordingStatus();
 }
 
 function clearDisplayCapture() {
@@ -497,6 +741,7 @@ function updateMeter() {
   const levelPercent = Math.round(Math.sqrt(normalizedLevel) * 100);
   meterFill.style.width = `${levelPercent}%`;
   levelMeter.setAttribute("aria-valuenow", String(levelPercent));
+  updateCollapsedRecordingStatus();
 }
 
 function updateAutomaticGain(inputLevel) {
@@ -970,9 +1215,10 @@ async function startRecording() {
   recordButton.disabled = true;
   testerNameInput.disabled = true;
   recordButtonLabel.textContent = "Préparation écran + micro…";
+  updateRecordingControls();
 
   try {
-    const displayMediaDevices = getDisplayMediaDevices();
+    const displayMediaDevices = navigator.mediaDevices;
     if (
       !displayMediaDevices?.getDisplayMedia ||
       (!hasActiveMicrophoneCapture() && !navigator.mediaDevices?.getUserMedia)
@@ -1170,6 +1416,16 @@ function stopRecording(status = "Enregistrement terminé") {
 }
 
 recordButton.addEventListener("click", () => {
+  if (isWidgetMode) {
+    postWidgetMessage({
+      type: "widget-command",
+      command: "toggle-recording",
+      testerName: testerNameInput.value,
+      microphoneId: microphoneSelect.value,
+    });
+    return;
+  }
+
   if (mediaRecorder?.state === "recording" || isRotatingRecorder) {
     stopRecording();
   } else {
@@ -1181,43 +1437,81 @@ testerNameInput.addEventListener("input", () => {
   if (testerNameInput.value.trim()) {
     clearTesterNameError();
   }
+  if (isWidgetMode) {
+    postWidgetMessage({
+      type: "widget-command",
+      command: "update-inputs",
+      testerName: testerNameInput.value,
+      microphoneId: microphoneSelect.value,
+    });
+    return;
+  }
   updateRecordingControls();
 });
 
 microphoneSelect.addEventListener("change", () => {
   clearError();
+  if (isWidgetMode) {
+    postWidgetMessage({
+      type: "widget-command",
+      command: "update-inputs",
+      testerName: testerNameInput.value,
+      microphoneId: microphoneSelect.value,
+    });
+    return;
+  }
   updateRecordingControls();
 });
 
 discoverMicrophonesButton.addEventListener("click", () => {
+  if (isWidgetMode) {
+    postWidgetMessage({
+      type: "widget-command",
+      command: "discover-microphones",
+    });
+    return;
+  }
   void discoverMicrophones();
 });
 
-instructionsToggle.hidden = !isWidgetMode;
-instructionsToggle.addEventListener("click", () => {
-  const isExpanded = instructionsToggle.getAttribute("aria-expanded") === "true";
-  instructionsToggle.setAttribute("aria-expanded", String(!isExpanded));
-  instructionsToggleLabel.textContent = isExpanded ? "Afficher" : "Replier";
-  instructionsContent.hidden = isExpanded;
-});
-
-collapseButton.addEventListener("click", () => {
-  const isExpanded = collapseButton.getAttribute("aria-expanded") === "true";
-  collapseButton.setAttribute("aria-expanded", String(!isExpanded));
-  collapseButton.querySelector(".collapse-label").textContent = isExpanded
-    ? "Déplier"
-    : "Replier";
-  recorder.classList.toggle("is-collapsed", isExpanded);
-  appShell.classList.toggle("is-recorder-collapsed", isExpanded);
-});
-
-updateRecordingControls();
-void refreshMicrophoneDevices();
-navigator.mediaDevices?.addEventListener("devicechange", () => {
-  if (!hasStartedRecordingSession) {
-    void refreshMicrophoneDevices();
+function toggleRecorderCollapse() {
+  if (isWidgetMode) {
+    return;
   }
-});
+
+  const isExpanded = collapseButton.getAttribute("aria-expanded") === "true";
+  const nextExpanded = !isExpanded;
+  for (const button of [collapseButton, widgetNoticeCollapseButton]) {
+    button.setAttribute("aria-expanded", String(nextExpanded));
+    button.querySelector(".collapse-label").textContent = nextExpanded
+      ? "Replier"
+      : "Déplier";
+  }
+  recorder.classList.toggle("is-collapsed", !nextExpanded);
+  appShell.classList.toggle("is-recorder-collapsed", !nextExpanded);
+}
+
+if (!isWidgetMode) {
+  collapseButton.addEventListener("click", toggleRecorderCollapse);
+  widgetNoticeCollapseButton.addEventListener("click", toggleRecorderCollapse);
+}
+
+if (isWidgetMode) {
+  if (window.opener && !window.opener.closed) {
+    postWidgetMessage({ type: "widget-ready" });
+  } else {
+    showError("Ouvrez cette fenêtre depuis l’interface principale.");
+    recordButton.disabled = true;
+  }
+} else {
+  updateRecordingControls();
+  void refreshMicrophoneDevices();
+  navigator.mediaDevices?.addEventListener("devicechange", () => {
+    if (!hasStartedRecordingSession) {
+      void refreshMicrophoneDevices();
+    }
+  });
+}
 
 window.addEventListener("pagehide", () => {
   isPageLeaving = true;
@@ -1232,5 +1526,13 @@ window.addEventListener("pagehide", () => {
 
 window.addEventListener("pageshow", () => {
   isPageLeaving = false;
-  updateRecordingControls();
+  if (!isWidgetMode) {
+    updateRecordingControls();
+  }
 });
+
+if (isWidgetMode) {
+  window.addEventListener("beforeunload", () => {
+    postWidgetMessage({ type: "widget-closing" });
+  });
+}

@@ -49,7 +49,7 @@ button:focus-visible {
 
 .preview-column {
   min-width: 0;
-  padding: 16px;
+  /* padding: 16px; */
 }
 
 .preview {
@@ -60,12 +60,12 @@ button:focus-visible {
   min-height: 420px;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #d9e0e9;
+  /* border: 1px solid #d9e0e9;
   border-radius: 20px;
   background:
     radial-gradient(ellipse at 22% 19%, rgb(255 255 255 / 62%), transparent 47%),
     radial-gradient(ellipse at 75% 76%, rgb(216 226 240 / 42%), transparent 39%),
-    #e9edf4;
+    #e9edf4; */
 }
 
 .preview iframe {
@@ -76,16 +76,6 @@ button:focus-visible {
   height: 100%;
   border: 0;
   background: #fff;
-}
-
-.preview-actions {
-  position: absolute;
-  z-index: 3;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .preview-action-button {
@@ -308,19 +298,25 @@ button:focus-visible {
   font-weight: 650;
 }
 
-.instructions-toggle {
-  min-height: 28px;
-  padding: 4px 8px;
-  border: 1px solid #d9e0e9;
-  border-radius: 7px;
-  color: #68778e;
-  background: #fff;
+.instructions-help-link {
+  padding: 0;
+  border: 0;
+  color: #3263a5;
+  background: transparent;
   cursor: pointer;
-  font-size: 11px;
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.instructions-toggle[hidden] {
-  display: none;
+.instructions-help-link:hover:not(:disabled) {
+  color: #28578f;
+}
+
+.instructions-help-link:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .task-list {
@@ -513,6 +509,73 @@ button:focus-visible {
 .recorder-content > * {
   min-width: 0;
   max-width: 100%;
+}
+
+.widget-open-notice {
+  position: relative;
+  display: none;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px;
+  color: #68778e;
+  text-align: center;
+}
+
+.widget-notice-collapse-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.widget-open-notice p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.widget-open-notice-actions {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+}
+
+.app-shell.is-widget-open .recorder {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.app-shell.is-widget-open .recorder-header,
+.app-shell.is-widget-open .recorder-content {
+  display: none;
+}
+
+.app-shell.is-widget-open .widget-open-notice {
+  display: grid;
+}
+
+.app-shell.is-widget-open .recorder.is-collapsed .widget-open-notice {
+  display: flex;
+  width: 56px;
+  height: 64px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10px;
+}
+
+.app-shell.is-widget-open .recorder.is-collapsed.is-recording .widget-open-notice {
+  height: 140px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recorder.is-collapsed .widget-open-notice p,
+.recorder.is-collapsed .widget-open-notice-actions {
+  display: none;
+}
+
+.app-shell.is-widget-open .recorder.is-collapsed .widget-notice-collapse-button {
+  position: static;
 }
 
 .recording-status {
@@ -721,6 +784,7 @@ button:focus-visible {
 
 .recorder.is-collapsed .recorder-header-actions {
   width: auto;
+  flex-direction: column;
   justify-content: center;
 }
 
@@ -752,6 +816,87 @@ button:focus-visible {
   transform: rotate(180deg);
 }
 
+.collapsed-recording-status {
+  display: none;
+  width: 36px;
+  min-height: 68px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 2px;
+  border: 1px solid #dce2ea;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.recorder.is-collapsed.is-recording .collapsed-recording-status {
+  display: flex;
+}
+
+.collapsed-recording-icon {
+  position: relative;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  color: #4e79bc;
+}
+
+.collapsed-recording-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.collapsed-record-dot {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #e35757;
+}
+
+.collapsed-recording-time {
+  color: #3e4a5e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.collapsed-recording-meter {
+  width: 26px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e9eef6;
+}
+
+.collapsed-recording-meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: #4e79bc;
+  transition: width 80ms linear;
+}
+
+.recorder.is-collapsed.is-recording {
+  height: 140px;
+}
+
 .app-shell.is-widget {
   display: block;
   min-height: 100vh;
@@ -763,6 +908,10 @@ button:focus-visible {
 .app-shell.is-widget .preview-column,
 .app-shell.is-widget .collapse-button,
 .app-shell.is-widget .open-widget-button {
+  display: none;
+}
+
+.app-shell.is-widget .widget-open-site {
   display: none;
 }
 
@@ -784,12 +933,6 @@ button:focus-visible {
 
 .app-shell.is-widget .recorder-header-actions {
   width: auto;
-}
-
-.app-shell.is-widget .widget-open-site {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .app-shell.is-widget .recorder-content {

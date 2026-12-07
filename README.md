@@ -61,13 +61,21 @@ l’erreur est affichée.
 
 Certains sites bloquent leur intégration dans une iframe. Le bouton « Ouvrir le
 site dans un nouvel onglet » permet alors d’accéder au site cible sans quitter
-l’enregistreur. Si nécessaire, le bouton « Le site ne s’affiche pas ? » affiche
-un message d’aide centré avec un lien direct vers l’URL configurée. Le bouton
-« Mode fenêtre flottante » ouvre une petite fenêtre
-contenant le nom du testeur, les consignes repliables et les commandes
-d’enregistrement. Si vous naviguez entre plusieurs onglets ou fenêtres, partagez
-l’écran entier ou une fenêtre qui contient le site et le widget, et gardez le
-partage actif pendant le test.
+l’enregistreur. Si nécessaire, le lien « Le site ne s’affiche pas ? », placé à
+droite du titre « Consignes », ouvre une aide centrée avec un accès direct à
+l’URL configurée. Le bouton
+« Mode fenêtre flottante » ouvre une petite fenêtre contenant le nom du testeur,
+les consignes et les commandes d’enregistrement. L’onglet principal
+reste la source de vérité pour l’enregistrement, les flux et le chronomètre ; le
+widget affiche leur état synchronisé. Tant que le widget est ouvert, le module
+principal est remplacé par un avis avec des actions pour ramener le widget au
+premier plan ou le fermer ; le volet reste repliable depuis le bouton en haut à
+droite. Quand le volet est replié pendant un enregistrement, un indicateur
+compact affiche le microphone, son niveau sonore et le compteur. La fermeture
+du widget restaure immédiatement le module et son état courant dans l’onglet
+principal. Si vous naviguez entre plusieurs onglets ou fenêtres,
+partagez l’écran entier ou une fenêtre qui contient le site et le widget, et
+gardez le partage actif pendant le test.
 
 ## Administration
 
