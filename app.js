@@ -52,7 +52,7 @@ const taskList = document.querySelector("#task-list");
 const viteUploadEndpoint = import.meta.env?.VITE_UPLOAD_ENDPOINT;
 const chunkIntervalMilliseconds = 60_000;
 const uploadAttemptCount = 4;
-const uploadTimeoutMilliseconds = 30_000;
+const uploadTimeoutMilliseconds = 60_000;
 const levelSmoothingMilliseconds = 150;
 const autoGainStartRms = 0.025;
 const autoGainStopRms = 0.045;
@@ -883,14 +883,17 @@ function enqueueUploadChunk(chunk) {
       activeUploadChunkIndexes.add(chunk.chunkIndex);
       try {
         for (let attempt = 1; attempt <= uploadAttemptCount; attempt += 1) {
+          const chunkAttemptStartedAt = Date.now();
           try {
             if (await uploadChunk(chunk)) {
               return;
             }
           } catch (error) {
             lastError = error;
+            const elapsedMs = Date.now() - chunkAttemptStartedAt;
+            const isAbort = error?.name === "AbortError";
             const isNetworkError =
-              error?.name === "AbortError" ||
+              isAbort ||
               error?.name === "TypeError" ||
               error?.message === "Failed to fetch";
 
@@ -902,14 +905,23 @@ function enqueueUploadChunk(chunk) {
                 partFilename: chunk.partFilename,
                 sizeBytes: chunk.blob.size,
                 attempt,
+                elapsedMs,
+                online: navigator.onLine,
                 errorName: error?.name,
                 errorMessage: error?.message || String(error),
               };
-              console.error("Erreur réseau pendant l’envoi d’un morceau WebM.", {
+              const logPayload = {
                 ...networkDetails,
-                interpretation:
-                  "La requête a pu être traitée par le Worker malgré l’absence de réponse lisible (CORS ou coupure après upload).",
-              });
+                interpretation: isAbort
+                  ? "La requête a été annulée côté client (timeout ou abort()) ; vérifiez les logs Worker et Drive."
+                  : "Erreur réseau ou coupure pendant l’envoi ; la requête a pu être reçue ou non par le Worker.",
+              };
+
+              if (isAbort) {
+                console.warn("Envoi d’un morceau WebM interrompu (AbortError).", logPayload);
+              } else {
+                console.error("Erreur réseau pendant l’envoi d’un morceau WebM.", logPayload);
+              }
 
               try {
                 const fallbackConfirmed = await uploadChunk(chunk, "no-cors");
@@ -930,12 +942,8 @@ function enqueueUploadChunk(chunk) {
                   fallbackErrorMessage:
                     fallbackError?.message || String(fallbackError),
                   interpretation:
-                    "Le résultat peut être ambigu : vérifiez Drive avant tout nouvel envoi.",
+                    "Nouvelle tentative prévue si d’autres essais restent disponibles.",
                 });
-                showError(
-                  `L’envoi de ${chunk.partFilename} n’a pas pu être confirmé. Il peut déjà être dans Drive ; vérifiez avant toute nouvelle tentative.`,
-                );
-                return;
               }
             } else {
               console.error("Échec HTTP ou erreur d’envoi d’un morceau WebM.", {
@@ -945,6 +953,7 @@ function enqueueUploadChunk(chunk) {
                 partFilename: chunk.partFilename,
                 sizeBytes: chunk.blob.size,
                 attempt,
+                elapsedMs,
                 httpStatus: error?.status,
                 errorName: error?.name,
                 errorMessage: error?.message || String(error),
@@ -1143,7 +1152,7 @@ async function handleRecorderStop(recordedChunkCount) {
   try {
     if (isPageLeaving) {
       releaseCaptureResources();
-    } else {
+    } else if (!isRotatingRecorder) {
       stopMeterUpdates();
       resetMeterDisplay();
       if (!hasActiveDisplayCapture()) {
