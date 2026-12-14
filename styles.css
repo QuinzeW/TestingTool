@@ -1022,28 +1022,19 @@ button:focus-visible {
 }
 
 .app-shell.is-widget .recorder {
+  grid-template-rows: minmax(0, 1fr);
   min-height: 100vh;
   min-height: 100dvh;
   border: 0;
 }
 
 .app-shell.is-widget .recorder-header {
-  flex-wrap: nowrap;
-  min-height: 54px;
-  padding: 10px 16px;
-}
-
-.app-shell.is-widget .recorder-heading {
-  flex: 0 1 auto;
-}
-
-.app-shell.is-widget .recorder-header-actions {
-  width: auto;
+  display: none;
 }
 
 .app-shell.is-widget .recorder-content {
-  grid-template-rows: auto auto;
-  align-content: start;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-content: stretch;
   gap: 14px;
   padding: 0 16px 16px;
 }
