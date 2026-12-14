@@ -13,6 +13,7 @@ const adminContent = document.querySelector("#admin-content");
 const configStatus = document.querySelector("#config-status");
 const targetUrlForm = document.querySelector("#target-url-form");
 const targetUrlInput = document.querySelector("#target-url");
+const exportConfigButton = document.querySelector("#export-config");
 const welcomeTextInput = document.querySelector("#welcome-text-input");
 const taskList = document.querySelector("#admin-task-list");
 const addTaskForm = document.querySelector("#add-task-form");
@@ -257,6 +258,47 @@ welcomeTextInput.addEventListener("input", () => {
     applicationConfig.welcomeText = welcomeText;
     persistConfiguration("Message de bienvenue enregistré.");
   }, 300);
+});
+
+exportConfigButton.addEventListener("click", () => {
+  let targetUrl;
+  try {
+    targetUrl = validateHttpUrl(targetUrlInput.value.trim(), "targetUrl");
+  } catch (error) {
+    setMessage(configStatus, error.message, true);
+    targetUrlInput.focus();
+    return;
+  }
+
+  const welcomeText = welcomeTextInput.value.trim();
+  if (!welcomeText) {
+    setMessage(configStatus, "Le message de bienvenue ne peut pas être vide.", true);
+    welcomeTextInput.focus();
+    return;
+  }
+
+  const taskInputs = [...taskList.querySelectorAll("textarea")];
+  const tasks = taskInputs.map((input) => input.value.trim());
+  const emptyTaskIndex = tasks.findIndex((task) => !task);
+  if (emptyTaskIndex !== -1) {
+    setMessage(configStatus, "Une consigne ne peut pas être vide.", true);
+    taskInputs[emptyTaskIndex].focus();
+    return;
+  }
+
+  const exportedConfig = {
+    ...applicationConfig,
+    targetUrl,
+    welcomeText,
+    tasks,
+  };
+  downloadFile(
+    new Blob([`${JSON.stringify(exportedConfig, null, 2)}\n`], {
+      type: "application/json",
+    }),
+    "config.json",
+  );
+  setMessage(configStatus, "Fichier config.json téléchargé.");
 });
 
 taskList.addEventListener("click", (event) => {
