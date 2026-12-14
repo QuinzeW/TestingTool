@@ -192,6 +192,18 @@ a:focus-visible {
   font-size: 18px;
 }
 
+.settings-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-card-heading .secondary-button {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
 .url-form,
 .add-task-form,
 .welcome-text-form {
@@ -225,21 +237,6 @@ a:focus-visible {
   background: #fff;
   font-size: 12px;
   line-height: 1.5;
-}
-
-.admin-config-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.admin-config-actions .secondary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0;
-  text-decoration: none;
 }
 
 .assembly-card-heading {

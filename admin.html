@@ -37,9 +37,14 @@
 
       <div class="admin-grid" id="admin-content" hidden>
         <section class="admin-card settings-card" aria-labelledby="settings-heading">
-          <div class="card-heading">
-            <p class="admin-eyebrow">Configuration</p>
-            <h2 id="settings-heading">URL et consignes</h2>
+          <div class="card-heading settings-card-heading">
+            <div>
+              <p class="admin-eyebrow">Configuration</p>
+              <h2 id="settings-heading">URL et consignes</h2>
+            </div>
+            <button class="secondary-button" id="export-config" type="button">
+              Exporter config.json
+            </button>
           </div>
 
           <form id="target-url-form" class="url-form">
@@ -58,11 +63,6 @@
           <div class="welcome-text-form">
             <label for="welcome-text-input">Message de bienvenue</label>
             <textarea id="welcome-text-input" rows="6" required></textarea>
-          </div>
-          <div class="admin-config-actions">
-            <button class="secondary-button" id="export-config" type="button">
-              Exporter config.json
-            </button>
           </div>
           <div class="section-divider"></div>
           <div class="section-heading">

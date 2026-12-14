@@ -52,10 +52,15 @@ function downloadFile(blob, filename) {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  link.style.position = "fixed";
+  link.style.left = "-9999px";
+  link.setAttribute("aria-hidden", "true");
   document.body.append(link);
   link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  window.setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 30_000);
 }
 
 function persistConfiguration(message) {
