@@ -10,7 +10,6 @@ const appShell = document.querySelector(".app-shell");
 const isWidgetMode = new URLSearchParams(window.location.search).get("view") === "widget";
 if (isWidgetMode) {
   appShell.classList.add("is-widget");
-  document.title = "TestingTool — Widget";
 }
 const recordButton = document.querySelector("#record-button");
 const recordButtonLabel = document.querySelector("#record-button-label");
@@ -48,6 +47,12 @@ const microphoneChoiceField = document.querySelector("#microphone-choice-field")
 const microphoneSelect = document.querySelector("#microphone-device");
 const discoverMicrophonesButton = document.querySelector("#discover-microphones-button");
 const taskList = document.querySelector("#task-list");
+const taskCounter = document.querySelector("#task-counter");
+const taskPreviousButton = document.querySelector("#task-previous");
+const taskNextButton = document.querySelector("#task-next");
+const welcomeDialog = document.querySelector("#welcome-dialog");
+const welcomeText = document.querySelector("#welcome-text");
+const welcomeAccessButton = document.querySelector("#welcome-access-button");
 
 const viteUploadEndpoint = import.meta.env?.VITE_UPLOAD_ENDPOINT;
 const chunkIntervalMilliseconds = 60_000;
@@ -107,6 +112,8 @@ let isAutoGainActive = false;
 let lastAutoGainTarget = 1;
 let widgetWindow;
 let widgetWindowPollInterval;
+let configuredTasks = [];
+let currentTaskIndex = 0;
 
 function postWidgetMessage(message) {
   if (!isWidgetMode || !window.opener || window.opener.closed) {
@@ -322,30 +329,44 @@ targetFrame.addEventListener("load", () => {
 });
 
 function renderTasks(tasks) {
+  configuredTasks = tasks;
   taskList.replaceChildren();
 
   if (tasks.length === 0) {
-    const emptyTask = document.createElement("li");
+    const emptyTask = document.createElement("p");
     emptyTask.textContent = "Aucune consigne configurée.";
     taskList.append(emptyTask);
+    taskCounter.textContent = "Consigne 0/0";
+    taskPreviousButton.disabled = true;
+    taskNextButton.disabled = true;
     return;
   }
 
-  tasks.forEach((task, index) => {
-    const item = document.createElement("li");
-    const label = document.createElement("label");
-    const checkbox = document.createElement("input");
-    const text = document.createElement("span");
-
-    label.className = "task-item";
-    checkbox.type = "checkbox";
-    checkbox.id = `task-checkbox-${index + 1}`;
-    text.textContent = task;
-    label.append(checkbox, text);
-    item.append(label);
-    taskList.append(item);
-  });
+  currentTaskIndex = Math.min(currentTaskIndex, tasks.length - 1);
+  const task = document.createElement("p");
+  task.className = "task-item";
+  task.textContent = tasks[currentTaskIndex];
+  task.style.whiteSpace = "pre-line";
+  taskList.append(task);
+  taskCounter.textContent = `Consigne ${currentTaskIndex + 1}/${tasks.length}`;
+  taskPreviousButton.disabled = currentTaskIndex === 0;
+  taskNextButton.disabled = currentTaskIndex === tasks.length - 1;
 }
+
+function changeTask(offset) {
+  if (configuredTasks.length === 0) {
+    return;
+  }
+  const nextIndex = currentTaskIndex + offset;
+  if (nextIndex < 0 || nextIndex >= configuredTasks.length) {
+    return;
+  }
+  currentTaskIndex = nextIndex;
+  renderTasks(configuredTasks);
+}
+
+taskPreviousButton.addEventListener("click", () => changeTask(-1));
+taskNextButton.addEventListener("click", () => changeTask(1));
 
 async function loadTestConfiguration() {
   if (typeof viteUploadEndpoint === "string" && viteUploadEndpoint.trim()) {
@@ -366,6 +387,14 @@ async function loadTestConfiguration() {
   workerUrl = uploadEndpointOverride || config.workerUrl;
   updateTargetUrl(config.targetUrl);
   renderTasks(config.tasks);
+  welcomeText.textContent = "";
+  welcomeText.style.whiteSpace = "pre-line";
+  welcomeText.textContent = config.welcomeText;
+  if (!isWidgetMode && typeof welcomeDialog.showModal === "function") {
+    if (!welcomeDialog.open) {
+      welcomeDialog.showModal();
+    }
+  }
   if (warning) {
     console.warn(warning);
   }
@@ -382,6 +411,7 @@ window.addEventListener("storage", async (event) => {
   workerUrl = uploadEndpointOverride || config.workerUrl;
   updateTargetUrl(config.targetUrl);
   renderTasks(config.tasks);
+  welcomeText.textContent = config.welcomeText;
 });
 
 widgetOpenSiteButton.addEventListener("click", openTargetSite);
@@ -410,6 +440,9 @@ openWidgetButton.addEventListener("click", () => {
     return;
   }
 
+  if (collapseButton.getAttribute("aria-expanded") === "true") {
+    toggleRecorderCollapse();
+  }
   appShell.classList.add("is-widget-open");
   syncWidgetState();
   widgetWindowPollInterval = window.setInterval(checkWidgetWindow, 300);
@@ -525,7 +558,7 @@ async function refreshMicrophoneDevices(requestPermission = false) {
     showError(`Impossible de charger la liste des microphones : ${error.message}`);
   } finally {
     temporaryStream?.getTracks().forEach((track) => track.stop());
-    updateRecordingControls();
+    updateWelcomeAccess();
   }
 }
 
@@ -546,7 +579,7 @@ function updateRecordingControls() {
   const isMissingTesterName = !testerNameInput.value.trim();
   const areCaptureControlsLocked =
     isPreparing || isRecording || isStopping;
-  microphoneCard.hidden = !hasStartedRecordingSession;
+  microphoneCard.hidden = false;
   microphoneChoiceField.hidden = hasStartedRecordingSession;
   microphoneSelect.disabled = areCaptureControlsLocked || hasStartedRecordingSession;
   discoverMicrophonesButton.disabled =
@@ -571,6 +604,21 @@ function updateRecordingControls() {
   );
   syncWidgetState();
 }
+
+function updateWelcomeAccess() {
+  const hasTesterName = Boolean(testerNameInput.value.trim());
+  const hasMicrophone = Boolean(microphoneSelect.value);
+  welcomeAccessButton.disabled = !hasTesterName || !hasMicrophone;
+  updateRecordingControls();
+}
+
+welcomeAccessButton.addEventListener("click", () => {
+  if (welcomeAccessButton.disabled) {
+    return;
+  }
+  welcomeDialog.close();
+  clearTesterNameError();
+});
 
 function clearTesterNameError() {
   testerNameError.hidden = true;
@@ -1455,7 +1503,7 @@ testerNameInput.addEventListener("input", () => {
     });
     return;
   }
-  updateRecordingControls();
+  updateWelcomeAccess();
 });
 
 microphoneSelect.addEventListener("change", () => {
@@ -1469,7 +1517,7 @@ microphoneSelect.addEventListener("change", () => {
     });
     return;
   }
-  updateRecordingControls();
+  updateWelcomeAccess();
 });
 
 discoverMicrophonesButton.addEventListener("click", () => {

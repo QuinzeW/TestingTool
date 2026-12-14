@@ -26,7 +26,7 @@
           <input
             id="admin-pin"
             type="password"
-            inputmode="numeric"
+            inputmode="text"
             autocomplete="current-password"
             required
           />
@@ -55,10 +55,10 @@
               <button class="primary-button" type="submit">Enregistrer</button>
             </div>
           </form>
-          <button class="secondary-button" id="export-config" type="button">
-            Exporter config.json
-          </button>
-
+          <div class="welcome-text-form">
+            <label for="welcome-text-input">Message de bienvenue</label>
+            <textarea id="welcome-text-input" rows="6" required></textarea>
+          </div>
           <div class="section-divider"></div>
           <div class="section-heading">
             <h3>Consignes du test</h3>
@@ -68,13 +68,13 @@
           <form id="add-task-form" class="add-task-form">
             <label for="new-task">Ajouter une consigne</label>
             <div class="field-row">
-              <input
+              <textarea
                 id="new-task"
-                type="text"
                 maxlength="500"
+                rows="3"
                 placeholder="Texte de la consigne"
                 required
-              />
+              ></textarea>
               <button class="primary-button" type="submit">Ajouter</button>
             </div>
           </form>
@@ -82,9 +82,18 @@
         </section>
 
         <section class="admin-card assembly-card" aria-labelledby="assembly-heading">
-          <div class="card-heading">
-            <p class="admin-eyebrow">Traitement vidéo</p>
-            <h2 id="assembly-heading">Convertir ou assembler en MP4 H.264</h2>
+          <div class="card-heading assembly-card-heading">
+            <div>
+              <p class="admin-eyebrow">Traitement vidéo</p>
+              <h2 id="assembly-heading">Convertir ou assembler en MP4 H.264</h2>
+            </div>
+            <a
+              class="secondary-button script-download-button"
+              href="./Script_CaptureTool.zip"
+              download="Script_CaptureTool.zip"
+            >
+              Télécharger le script windows
+            </a>
           </div>
           <p class="card-description">
             Sélectionnez un fichier WebM à convertir, plusieurs fichiers à assembler ou un

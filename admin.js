@@ -5,7 +5,7 @@ import {
   validateHttpUrl,
 } from "./configuration.js";
 
-const adminPin = import.meta.env?.VITE_BACKOFFICE_PIN || "1234";
+const adminPin = import.meta.env?.VITE_BACKOFFICE_PIN || "5AhxiiQ#it4?KfPG";
 const pinForm = document.querySelector("#admin-pin-form");
 const pinInput = document.querySelector("#admin-pin");
 const pinStatus = document.querySelector("#pin-status");
@@ -13,7 +13,7 @@ const adminContent = document.querySelector("#admin-content");
 const configStatus = document.querySelector("#config-status");
 const targetUrlForm = document.querySelector("#target-url-form");
 const targetUrlInput = document.querySelector("#target-url");
-const exportConfigButton = document.querySelector("#export-config");
+const welcomeTextInput = document.querySelector("#welcome-text-input");
 const taskList = document.querySelector("#admin-task-list");
 const addTaskForm = document.querySelector("#add-task-form");
 const newTaskInput = document.querySelector("#new-task");
@@ -79,18 +79,18 @@ function renderTasks() {
 
   applicationConfig.tasks.forEach((task, index) => {
     const item = document.createElement("li");
-    const input = document.createElement("input");
+    const input = document.createElement("textarea");
     const moveUpButton = document.createElement("button");
     const moveDownButton = document.createElement("button");
     const deleteButton = document.createElement("button");
 
     item.className = "admin-task-row";
-    input.type = "text";
+    input.rows = 3;
     input.maxLength = 500;
     input.value = task;
     input.required = true;
     input.setAttribute("aria-label", `Consigne ${index + 1}`);
-    input.addEventListener("change", () => {
+    const saveTask = () => {
       const updatedTask = input.value.trim();
       if (!updatedTask) {
         input.value = task;
@@ -100,7 +100,9 @@ function renderTasks() {
 
       applicationConfig.tasks[index] = updatedTask;
       persistConfiguration("Consigne enregistrée.");
-    });
+    };
+    input.addEventListener("change", saveTask);
+    input.addEventListener("blur", saveTask);
 
     moveUpButton.type = "button";
     moveUpButton.textContent = "↑";
@@ -117,7 +119,8 @@ function renderTasks() {
     moveDownButton.disabled = index === applicationConfig.tasks.length - 1;
 
     deleteButton.type = "button";
-    deleteButton.textContent = "Supprimer";
+    deleteButton.textContent = "×";
+    deleteButton.title = "Supprimer";
     deleteButton.className = "task-delete";
     deleteButton.setAttribute("aria-label", `Supprimer la consigne ${index + 1}`);
     deleteButton.dataset.action = "delete";
@@ -203,6 +206,7 @@ async function initialize() {
   const { config, warning } = await loadConfiguration();
   applicationConfig = config;
   targetUrlInput.value = config.targetUrl;
+  welcomeTextInput.value = config.welcomeText;
   renderTasks();
   if (warning) {
     setMessage(configStatus, warning, true);
@@ -242,14 +246,17 @@ targetUrlForm.addEventListener("submit", (event) => {
   persistConfiguration("URL enregistrée dans ce navigateur.");
 });
 
-exportConfigButton.addEventListener("click", () => {
-  downloadFile(
-    new Blob([`${JSON.stringify(applicationConfig, null, 2)}\n`], {
-      type: "application/json",
-    }),
-    "config.json",
-  );
-  setMessage(configStatus, "Fichier config.json téléchargé.");
+let welcomeTextSaveTimer;
+welcomeTextInput.addEventListener("input", () => {
+  const welcomeText = welcomeTextInput.value.trim();
+  if (!welcomeText) {
+    return;
+  }
+  window.clearTimeout(welcomeTextSaveTimer);
+  welcomeTextSaveTimer = window.setTimeout(() => {
+    applicationConfig.welcomeText = welcomeText;
+    persistConfiguration("Message de bienvenue enregistré.");
+  }, 300);
 });
 
 taskList.addEventListener("click", (event) => {

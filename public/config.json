@@ -1,6 +1,7 @@
 {
   "targetUrl": "https://france-donnees.com/",
   "workerUrl": "https://testingtool.maxime-lefeuvre.workers.dev/",
+  "welcomeText": "Vous êtes sur le point de participer au test de la plateforme ARCHIMED. Merci de votre aide !\n\nPendant la durée de ce test, votre écran sera capturé en vidéo. Nous vous demandons aussi d’activer votre micro afin de répondre aux consignes, et commenter votre expérience à voix haute.\n\nPour commencer, veuillez renseigner votre nom et choisir un micro.",
   "tasks": [
     "Expliquez avec vos mots ce que propose la plateforme.",
     "Repérez le parcours qui correspond à votre profil.",

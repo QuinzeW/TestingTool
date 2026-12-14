@@ -28,6 +28,79 @@ button {
   font: inherit;
 }
 
+.welcome-dialog {
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: #242d3d;
+  background: transparent;
+}
+
+.welcome-dialog::backdrop {
+  background: rgb(36 45 61 / 38%);
+}
+
+.welcome-dialog[open] {
+  display: block;
+}
+
+.welcome-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid #dfe5ed;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 14px rgb(34 51 77 / 5%);
+}
+
+.welcome-card h2 {
+  margin: 0 0 14px;
+  color: #35445c;
+  font-size: 18px;
+  line-height: 25px;
+}
+
+.welcome-description {
+  display: grid;
+  gap: 12px;
+  color: #242d3d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.welcome-description p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.welcome-fields {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.welcome-access-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 9px;
+  color: #fff;
+  background: #3263a5;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.welcome-access-button:disabled {
+  cursor: default;
+  background: #3263a5;
+  opacity: 0.55;
+}
+
 button:focus-visible {
   outline: 3px solid #8ab3ef;
   outline-offset: 3px;
@@ -280,22 +353,17 @@ button:focus-visible {
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  padding-top: 12px;
+  padding-bottom: 12px;
 }
 
-.instructions-header {
-  display: flex;
-  min-height: 30px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 2px 6px;
-}
-
-.instructions-header h2 {
+.task-navigation h2 {
   margin: 0;
   color: #455168;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
+  text-align: center;
+  justify-self: center;
 }
 
 .instructions-help-link {
@@ -320,40 +388,67 @@ button:focus-visible {
 }
 
 .task-list {
-  display: grid;
-  max-height: 190px;
-  gap: 9px;
-  overflow-y: auto;
+  display: block;
+  min-height: 80px;
   margin: 0;
-  padding: 0 4px 4px;
+  padding: 0 2px;
   color: #526078;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
-  list-style: none;
-}
-
-.task-list li {
-  padding-left: 1px;
 }
 
 .task-item {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.task-navigation {
   display: grid;
-  grid-template-columns: 15px minmax(0, 1fr);
-  align-items: start;
-  gap: 7px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.task-nav-button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid #d5deea;
+  border-radius: 9px;
+  color: #3263a5;
+  background: #fffffff0;
   cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
 }
 
-.task-item input {
-  width: 14px;
-  height: 14px;
-  margin: 1px 0 0;
-  accent-color: #3263a5;
+.task-nav-button:disabled {
+  cursor: default;
+  opacity: 0.45;
 }
 
-.task-item input:checked + span {
-  color: #8a97aa;
-  text-decoration: line-through;
+.task-nav-previous {
+  min-width: 34px;
+  justify-self: start;
+  color: #68778e;
+}
+
+.task-nav-next {
+  justify-self: end;
+}
+
+.task-nav-previous .task-nav-label {
+  display: none;
+}
+
+.task-nav-chevron {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .preview-placeholder[hidden] {
@@ -409,7 +504,7 @@ button:focus-visible {
 
 .recorder-header {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
   max-width: 100%;
   min-height: 64px;
@@ -417,6 +512,7 @@ button:focus-visible {
   justify-content: space-between;
   gap: 8px;
   padding: 12px 16px;
+  border-bottom: 1px solid #e0e4eb;
 }
 
 .recorder-heading {
@@ -442,9 +538,9 @@ button:focus-visible {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex: 0 0 auto;
 }
@@ -501,7 +597,7 @@ button:focus-visible {
   min-width: 0;
   max-width: 100%;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 12px;
   padding: 0 20px 20px;
 }
@@ -585,6 +681,16 @@ button:focus-visible {
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
+}
+
+.recorder-footer {
+  padding-top: 20px;
+  border-top: 1px solid #e0e4eb;
+}
+
+.recording-status .instructions-help-link {
+  align-self: center;
+  text-align: center;
 }
 
 .timer-block {
@@ -936,7 +1042,7 @@ button:focus-visible {
 }
 
 .app-shell.is-widget .recorder-content {
-  grid-template-rows: auto auto auto auto;
+  grid-template-rows: auto auto;
   align-content: start;
   gap: 14px;
   padding: 0 16px 16px;

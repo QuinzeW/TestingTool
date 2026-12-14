@@ -1,6 +1,8 @@
 export const defaultTargetUrl = "https://france-donnees.com/";
 export const defaultWorkerUrl = "https://testingtool.maxime-lefeuvre.workers.dev/";
 export const configurationStorageKey = "testingtool.configuration.v1";
+export const defaultWelcomeText =
+  "Vous êtes sur le point de participer au test de la plateforme ARCHIMED. Merci de votre aide !\n\nPendant la durée de ce test, votre écran sera capturé en vidéo. Nous vous demandons aussi d’activer votre micro afin de répondre aux consignes, et commenter votre expérience à voix haute.\n\nPour commencer, veuillez renseigner votre nom et choisir un micro.";
 
 export function validateHttpUrl(value, name) {
   if (typeof value !== "string") {
@@ -22,6 +24,10 @@ function validateConfiguration(config, fallback) {
   return {
     ...fallback,
     ...config,
+    welcomeText:
+      typeof config.welcomeText === "string" && config.welcomeText.trim()
+        ? config.welcomeText.trim()
+        : fallback.welcomeText,
     targetUrl: validateHttpUrl(config.targetUrl, "targetUrl"),
     workerUrl:
       config.workerUrl === undefined
@@ -35,6 +41,7 @@ export async function loadConfiguration() {
   let config = {
     targetUrl: defaultTargetUrl,
     workerUrl: defaultWorkerUrl,
+    welcomeText: defaultWelcomeText,
     tasks: [],
   };
   let warning = "";
