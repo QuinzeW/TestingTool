@@ -91,8 +91,8 @@ function renderTasks() {
     const deleteButton = document.createElement("button");
 
     item.className = "admin-task-row";
-    input.rows = 3;
-    input.maxLength = 500;
+    input.rows = 10;
+    input.maxLength = 1500;
     input.value = task;
     input.required = true;
     input.setAttribute("aria-label", `Consigne ${index + 1}`);
