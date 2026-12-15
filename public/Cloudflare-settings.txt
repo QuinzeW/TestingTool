@@ -1,0 +1,5 @@
+Variable	ALLOWED_ORIGIN		urls
+Variable	DRIVE_FOLDER_IN		Google Drive folder ID
+Secret		GOOGLE_CLIENT_ID
+Secret		GOOGLE_CLIENT_SECRET
+Secret		GOOGLE_REFERESH_TOKEN
