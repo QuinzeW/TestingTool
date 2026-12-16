@@ -384,6 +384,27 @@ async function loadTestConfiguration() {
   }
 
   const { config, warning } = await loadConfiguration();
+
+  let remoteTasks = config.tasks;
+  let remoteWelcomeText = config.welcomeText;
+
+  try {
+    const response = await fetch(`./public/consignes.json?t=${Date.now()}`, {
+      cache: "no-store",
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data.tasks)) {
+        remoteTasks = data.tasks;
+      }
+      if (typeof data.welcomeText === "string") {
+        remoteWelcomeText = data.welcomeText;
+      }
+    }
+  } catch (error) {
+    console.warn("Impossible de charger consignes.json à jour, repli sur la config locale/par défaut.", error);
+  }
+
   workerUrl = uploadEndpointOverride || config.workerUrl;
   updateTargetUrl(config.targetUrl);
   renderTasks(config.tasks);
