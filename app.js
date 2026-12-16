@@ -389,7 +389,7 @@ async function loadTestConfiguration() {
   let remoteWelcomeText = config.welcomeText;
 
   try {
-    const response = await fetch(`./public/consignes.json?t=${Date.now()}`, {
+    const response = await fetch(`./public/config.json?t=${Date.now()}`, {
       cache: "no-store",
     });
     if (response.ok) {
