@@ -54,6 +54,7 @@ export async function loadConfiguration() {
     }
 
     config = validateConfiguration(await response.json(), config);
+    loadedFromRemote = true;
   } catch (error) {
     console.warn(
       "Impossible de charger public/config.json ; utilisation des valeurs par défaut.",
@@ -61,14 +62,16 @@ export async function loadConfiguration() {
     );
   }
 
-  try {
-    const savedConfig = localStorage.getItem(configurationStorageKey);
-    if (savedConfig !== null) {
-      config = validateConfiguration(JSON.parse(savedConfig), config);
+  if (!loadedFromRemote) {
+    try {
+      const savedConfig = localStorage.getItem(configurationStorageKey);
+      if (savedConfig !== null) {
+        config = validateConfiguration(JSON.parse(savedConfig), config);
+      }
+    } catch (error) {
+      warning = `Configuration locale ignorée : ${error.message || "format invalide"}`;
+      console.error(warning, error);
     }
-  } catch (error) {
-    warning = `Configuration locale ignorée : ${error.message || "format invalide"}`;
-    console.error(warning, error);
   }
 
   return { config, warning };
