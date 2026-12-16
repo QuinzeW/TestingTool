@@ -45,6 +45,7 @@ export async function loadConfiguration() {
     tasks: [],
   };
   let warning = "";
+  let loadedFromRemote = false;
 
   try {
     const configUrl = new URL("./public/config.json", document.baseURI);
