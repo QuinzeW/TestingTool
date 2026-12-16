@@ -170,7 +170,7 @@ a:focus-visible {
 
 .admin-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
   align-items: start;
   gap: 20px;
 }
@@ -241,15 +241,13 @@ a:focus-visible {
 
 .assembly-card-heading {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 12px;
 }
 
 .assembly-card-heading .script-download-button {
-  flex: 0 0 auto;
   margin: 0;
-  white-space: nowrap;
 }
 
 .section-divider {
@@ -461,7 +459,7 @@ a:focus-visible {
   text-align: center;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 960px) {
   .admin-shell {
     padding: 20px;
   }
